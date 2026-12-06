@@ -1,0 +1,254 @@
+@import "tailwindcss";
+
+/* ─────────────────────────────────────────────────────────────
+   PORTLINE — design system
+   Colours, type scale and spacing live here as CSS custom
+   properties and are exposed to Tailwind through @theme.
+   ───────────────────────────────────────────────────────────── */
+
+@theme {
+  --color-ink: #080808;
+  --color-charcoal: #191b1e;
+  --color-night: #15171a;
+  --color-paper: #f8f8f6;
+  --color-white: #ffffff;
+  --color-orange: #ff5800;
+  --color-rust: #e85a16;
+  --color-muted: #525252;
+  --color-line: #d8d8d8;
+  --color-line-dark: #414141;
+
+  --font-sans: var(--font-manrope), "Helvetica Neue", Arial, sans-serif;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out-quint: cubic-bezier(0.83, 0, 0.17, 1);
+}
+
+:root {
+  /* Layout */
+  --gutter: clamp(20px, 5vw, 96px);
+  --header-h: 92px;
+  --max-w: 1800px;
+
+  /* Type scale */
+  --fs-hero: clamp(58px, 13vw, 88px);
+  --fs-section: clamp(48px, 11vw, 76px);
+  --fs-medium: clamp(42px, 9vw, 64px);
+  --fs-body: 17px;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --gutter: clamp(32px, 5vw, 96px);
+    --fs-hero: clamp(88px, 10.5vw, 184px);
+    --fs-section: clamp(64px, 8.6vw, 150px);
+    --fs-medium: clamp(56px, 7.4vw, 128px);
+    --fs-body: clamp(18px, 1.35vw, 22px);
+  }
+}
+
+@media (max-width: 767px) {
+  :root {
+    --header-h: 72px;
+  }
+}
+
+/* ── Base ─────────────────────────────────────────────────── */
+
+html {
+  background: var(--color-night);
+  color: var(--color-ink);
+  -webkit-text-size-adjust: 100%;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01", "cv11";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+  background: var(--color-paper);
+}
+
+::selection {
+  background: var(--color-orange);
+  color: var(--color-white);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-orange);
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+
+/* ── Typography ──────────────────────────────────────────── */
+
+@utility type-hero {
+  font-size: var(--fs-hero);
+  font-weight: 800;
+  line-height: 0.9;
+  letter-spacing: -0.068em;
+}
+
+@utility type-section {
+  font-size: var(--fs-section);
+  font-weight: 800;
+  line-height: 0.92;
+  letter-spacing: -0.062em;
+}
+
+@utility type-medium {
+  font-size: var(--fs-medium);
+  font-weight: 800;
+  line-height: 0.94;
+  letter-spacing: -0.058em;
+}
+
+@utility type-body {
+  font-size: var(--fs-body);
+  font-weight: 500;
+  line-height: 1.42;
+  letter-spacing: -0.022em;
+}
+
+@utility type-nav {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+
+@utility type-label {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+
+@utility gutter-x {
+  padding-inline: var(--gutter);
+}
+
+/* ── Masked line reveals ─────────────────────────────────── */
+
+/* A line mask: extra block padding keeps descenders (g, y) and the
+   orange full stop from being clipped at tight line-heights. */
+.reveal-line {
+  display: block;
+  overflow: clip;
+  padding-block: 0.04em 0.14em;
+  margin-block: -0.04em -0.14em;
+}
+
+.reveal-line__inner {
+  display: block;
+  will-change: auto;
+}
+
+/* Hidden start states only apply when JavaScript + motion are on
+   (the .motion class is set before first paint in the layout).
+   Without JS, or with reduced motion, everything is visible. */
+.motion [data-reveal-line] {
+  transform: translate3d(0, 112%, 0);
+}
+
+.motion [data-fade-up] {
+  opacity: 0;
+  transform: translate3d(0, 24px, 0);
+}
+
+.motion [data-fade] {
+  opacity: 0;
+}
+
+.motion [data-grow-x] {
+  transform: scaleX(0);
+}
+
+.motion [data-header-inner],
+.motion [data-hero-media] {
+  opacity: 0;
+}
+
+.motion [data-hero-stop] {
+  transform: scale(0);
+}
+
+.motion [data-clip-reveal] {
+  clip-path: inset(0 100% 0 0);
+}
+
+/* ── Interactive primitives ──────────────────────────────── */
+
+/* Underline that wipes in from the left on hover / focus */
+.link-wipe {
+  position: relative;
+}
+
+.link-wipe::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -4px;
+  height: 1.5px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: right center;
+  transition: transform 0.45s var(--ease-out-expo);
+}
+
+.link-wipe:hover::after,
+.link-wipe:focus-visible::after,
+.link-wipe[aria-current="true"]::after {
+  transform: scaleX(1);
+  transform-origin: left center;
+}
+
+/* Header hide / show and over-content state */
+.site-header {
+  transition:
+    transform 0.6s var(--ease-out-expo),
+    background-color 0.4s ease,
+    box-shadow 0.4s ease;
+}
+
+.site-header[data-hidden="true"] {
+  transform: translate3d(0, -100%, 0);
+}
+
+.site-header[data-solid="true"] {
+  background-color: rgb(248 248 246 / 0.96);
+  box-shadow: 0 1px 0 var(--color-line);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* Art-directed focal point for media on small screens */
+@media (max-width: 767px) {
+  [data-media-img] {
+    --media-pos: var(--media-pos-mobile);
+  }
+}
+
+/* Container Journey start states (only when motion is on) */
+.motion [data-j-h0],
+.motion [data-j-h1],
+.motion [data-j-final] {
+  transform: translate3d(0, 112%, 0);
+}
+
+.motion [data-j-cta] {
+  transform: scale(0);
+}
+
+.motion [data-j-indicator] {
+  opacity: 0;
+}

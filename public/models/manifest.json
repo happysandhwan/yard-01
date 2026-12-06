@@ -1,0 +1,5 @@
+{
+  "//": "Set a model to true once its GLB is placed in /public/models (see ASSETS.md → Container Journey).",
+  "reachStacker": false,
+  "truck": false
+}
