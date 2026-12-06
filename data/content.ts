@@ -28,12 +28,12 @@ export const HERO = {
    */
   media: {
     type: "video",
-    src: "/videos/hero/port-to-sea-1080.mp4",
-    mobileSrc: "/videos/hero/port-to-sea-mobile.mp4",
-    poster: "/videos/hero/port-to-sea-poster.webp",
-    mobilePoster: "/videos/hero/port-to-sea-poster-mobile.webp",
+    src: "/videos/hero/port-terminal-720.mp4",
+    mobileSrc: "/videos/hero/port-terminal-mobile.mp4",
+    poster: "/videos/hero/port-terminal-poster.webp",
+    mobilePoster: "/videos/hero/port-terminal-poster-mobile.webp",
     loop: false,
-    alt: "Aerial drone shot pulling back from a container terminal, where a crane lifts an orange container above a truck, out over the water to a loaded container ship under way.",
+    alt: "Aerial drone shot rising and pulling back from a fully loaded container ship berthed under a row of ship-to-shore cranes, revealing the container yard and the estuary beyond.",
     objectPosition: "50% 50%",
     mobileObjectPosition: "50% 50%",
     preload: true,
