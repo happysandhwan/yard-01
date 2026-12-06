@@ -10,11 +10,15 @@ import { useRef } from "react";
 import CinematicMedia from "@/components/portline/animation/CinematicMedia";
 import TextReveal from "@/components/portline/animation/TextReveal";
 import { INFRASTRUCTURE } from "@/data/content";
+import { useNear } from "@/hooks/useNear";
 import { useScrollAnimation } from "@/hooks/useScrollAnimation";
 import { enterTrigger, gsap, revealLines } from "@/lib/animations";
 
 export default function InfrastructureSection() {
   const ref = useRef<HTMLElement>(null);
+  // The photo layer starts translated up over the sections above, so native
+  // lazy loading would fetch it with the first screen: wait for the section itself.
+  const near = useNear(ref);
 
   useScrollAnimation(ref, ({ desktop }, root) => {
     const q = gsap.utils.selector(root);
@@ -68,7 +72,7 @@ export default function InfrastructureSection() {
         className="absolute left-1/2 top-0 aspect-[2624/3936] w-[330vw] -translate-x-1/2 origin-[50%_50%] md:w-[max(140vw,150vh)]"
       >
         <div className="absolute inset-0">
-          <CinematicMedia {...INFRASTRUCTURE.media} sizes="(min-width: 768px) 150vw, 330vw" quality={82} />
+          {near ? <CinematicMedia {...INFRASTRUCTURE.media} sizes="(min-width: 768px) 150vw, 330vw" quality={82} /> : null}
         </div>
       </div>
 

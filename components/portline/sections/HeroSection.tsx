@@ -22,10 +22,10 @@ export default function HeroSection() {
   useScrollAnimation(ref, ({ desktop }, root) => {
     const q = gsap.utils.selector(root);
     const media = q("[data-hero-media]");
+    // the still (or the film's poster, which is its first frame)
     const img = root.querySelector<HTMLImageElement>("[data-media-img]");
-    const video = root.querySelector<HTMLVideoElement>("[data-media-video]");
 
-    // Entrance — paused until the hero media has a frame to show (or 1.2s, whichever first)
+    // Entrance — paused until the hero still has loaded (or 1.2s, whichever first)
     const intro = gsap.timeline({ paused: true, defaults: { ease: EASE.out } });
     intro
       .to(media, { opacity: 1, duration: 1.1, ease: "power2.out" }, 0)
@@ -40,10 +40,7 @@ export default function HeroSection() {
       started = true;
       intro.play();
     };
-    if (video) {
-      if (video.readyState >= 2) start();
-      else video.addEventListener("loadeddata", start, { once: true });
-    } else if (!img || (img.complete && img.naturalWidth)) start();
+    if (!img || (img.complete && img.naturalWidth)) start();
     else img.addEventListener("load", start, { once: true });
     const fallback = window.setTimeout(start, 1200);
 
@@ -62,7 +59,6 @@ export default function HeroSection() {
     return () => {
       window.clearTimeout(fallback);
       img?.removeEventListener("load", start);
-      video?.removeEventListener("loadeddata", start);
     };
   });
 

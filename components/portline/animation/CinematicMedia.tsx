@@ -121,6 +121,20 @@ function ImageMedia({
 const srcOf = (s: Src) => (typeof s === "string" ? s : s.src);
 const SMALL = "(max-width: 767px)";
 
+/** Visitors who asked for less data (Save-Data / 2G) get the poster only. */
+function saveData() {
+  const c = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+  return !!c && (c.saveData === true || /(^|-)2g$/.test(c.effectiveType ?? ""));
+}
+
+/**
+ * Film over an art-directed poster still.
+ * The poster is a real <picture> (right file per screen, high priority, the
+ * page's first image). The film is attached by script only when it will
+ * actually play, so reduced-motion / Save-Data visitors never download it,
+ * and it never competes with the page's critical resources. Its first frame
+ * matches the poster, so it fades in without a visible change.
+ */
 function VideoMedia({
   src,
   mobileSrc,
@@ -134,13 +148,20 @@ function VideoMedia({
   className = "",
 }: CinematicMediaProps) {
   const ref = useRef<HTMLVideoElement>(null);
+  const position = {
+    objectPosition: `var(--media-pos, ${objectPosition})`,
+    "--media-pos-mobile": mobileObjectPosition ?? objectPosition,
+  } as CSSProperties;
 
   useEffect(() => {
     const video = ref.current;
     if (!video) return;
-    // the right poster for the screen (the attribute can't be art-directed)
-    if (mobilePoster && matchMedia(SMALL).matches) video.poster = mobilePoster;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return; // poster only
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches || saveData()) return; // poster only
+    const file = mobileSrc && matchMedia(SMALL).matches ? mobileSrc : src;
+    video.src = srcOf(file);
+    video.preload = preload ? "auto" : "metadata";
+    const show = () => video.removeAttribute("data-pending");
+    video.addEventListener("playing", show, { once: true });
     const io = new IntersectionObserver(([entry]) => {
       // a play-once film stays on its final frame instead of restarting
       if (entry.isIntersecting) {
@@ -148,30 +169,42 @@ function VideoMedia({
       } else video.pause();
     });
     io.observe(video);
-    return () => io.disconnect();
-  }, [mobilePoster]);
+    return () => {
+      io.disconnect();
+      video.removeEventListener("playing", show);
+    };
+  }, [src, mobileSrc, preload]);
 
   return (
-    <video
-      ref={ref}
-      className={`${fill} ${className}`}
-      style={
-        {
-          objectPosition: `var(--media-pos, ${objectPosition})`,
-          "--media-pos-mobile": mobileObjectPosition ?? objectPosition,
-        } as CSSProperties
-      }
-      poster={poster}
-      muted
-      loop={loop}
-      playsInline
-      preload={preload ? "auto" : "metadata"}
-      aria-label={alt}
-      data-media-video=""
-    >
-      {mobileSrc ? <source src={srcOf(mobileSrc)} type="video/mp4" media={SMALL} /> : null}
-      <source src={srcOf(src)} type="video/mp4" />
-    </video>
+    <>
+      {poster ? (
+        <picture>
+          {mobilePoster ? <source media={SMALL} srcSet={mobilePoster} /> : null}
+          <img
+            src={poster}
+            alt=""
+            className={`${fill} ${className}`}
+            style={position}
+            fetchPriority={preload ? "high" : undefined}
+            loading={preload ? "eager" : "lazy"}
+            decoding="async"
+            data-media-img=""
+          />
+        </picture>
+      ) : null}
+      <video
+        ref={ref}
+        className={`${fill} transition-opacity duration-500 data-[pending]:opacity-0 ${className}`}
+        style={position}
+        muted
+        loop={loop}
+        playsInline
+        preload="none"
+        aria-label={alt}
+        data-media-video=""
+        data-pending=""
+      />
+    </>
   );
 }
 
