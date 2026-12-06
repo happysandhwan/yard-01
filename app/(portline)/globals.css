@@ -2,54 +2,60 @@
 
 /* ─────────────────────────────────────────────────────────────
    PORTLINE — design system
-   Colours, type scale and spacing live here as CSS custom
-   properties and are exposed to Tailwind through @theme.
+   Industrial editorial: warm paper, near-black ink, one orange.
+   Geist for display + text, Geist Mono for technical labels.
    ───────────────────────────────────────────────────────────── */
 
 @theme {
-  --color-ink: #080808;
+  --color-ink: #0b0b0c;
+  --color-graphite: #2a2b2d;
   --color-charcoal: #191b1e;
-  --color-night: #15171a;
-  --color-paper: #f8f8f6;
+  --color-night: #0e0f10;
+  --color-paper: #f2f1ed;
+  --color-bone: #e4e2dc;
   --color-white: #ffffff;
   --color-orange: #ff5800;
-  --color-rust: #e85a16;
-  --color-muted: #525252;
-  --color-line: #d8d8d8;
-  --color-line-dark: #414141;
+  --color-rust: #e04c00;
+  --color-muted: #6d6c67;
+  --color-stone: #9b9a94;
+  --color-line: #d3d1ca;
+  --color-line-dark: #2f3032;
 
-  --font-sans: var(--font-manrope), "Helvetica Neue", Arial, sans-serif;
+  --font-sans: var(--font-geist), "Helvetica Neue", Arial, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", Menlo, monospace;
 
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-out-quint: cubic-bezier(0.83, 0, 0.17, 1);
 }
 
 :root {
-  /* Layout */
-  --gutter: clamp(20px, 5vw, 96px);
-  --header-h: 92px;
-  --max-w: 1800px;
+  /* Layout — 4 columns on phones, 12 from tablet up */
+  --gutter: clamp(20px, 4.2vw, 80px);
+  --col-gap: clamp(12px, 1.6vw, 28px);
+  --header-h: 84px;
+  --max-w: 1920px;
 
-  /* Type scale */
-  --fs-hero: clamp(58px, 13vw, 88px);
-  --fs-section: clamp(48px, 11vw, 76px);
-  --fs-medium: clamp(42px, 9vw, 64px);
-  --fs-body: 17px;
+  /* Type scale (fluid). Display sizes are set per composition in the sections. */
+  --fs-display: clamp(76px, 22vw, 120px);
+  --fs-h1: clamp(52px, 13.6vw, 84px);
+  --fs-h2: clamp(40px, 10.4vw, 64px);
+  --fs-lead: clamp(26px, 7vw, 34px);
+  --fs-body: 16px;
 }
 
 @media (min-width: 768px) {
   :root {
-    --gutter: clamp(32px, 5vw, 96px);
-    --fs-hero: clamp(88px, 10.5vw, 184px);
-    --fs-section: clamp(64px, 8.6vw, 150px);
-    --fs-medium: clamp(56px, 7.4vw, 128px);
-    --fs-body: clamp(18px, 1.35vw, 22px);
+    --fs-display: clamp(120px, 15.2vw, 300px);
+    --fs-h1: clamp(84px, 10.4vw, 200px);
+    --fs-h2: clamp(56px, 6.2vw, 120px);
+    --fs-lead: clamp(30px, 3.15vw, 60px);
+    --fs-body: clamp(16px, 1.08vw, 19px);
   }
 }
 
 @media (max-width: 767px) {
   :root {
-    --header-h: 72px;
+    --header-h: 68px;
   }
 }
 
@@ -64,7 +70,7 @@ html {
 
 body {
   font-family: var(--font-sans);
-  font-feature-settings: "ss01", "cv11";
+  font-feature-settings: "ss01", "ss03", "cv11";
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: clip;
@@ -84,49 +90,117 @@ body {
 
 /* ── Typography ──────────────────────────────────────────── */
 
-@utility type-hero {
-  font-size: var(--fs-hero);
-  font-weight: 800;
-  line-height: 0.9;
-  letter-spacing: -0.068em;
-}
-
-@utility type-section {
-  font-size: var(--fs-section);
-  font-weight: 800;
-  line-height: 0.92;
-  letter-spacing: -0.062em;
-}
-
-@utility type-medium {
-  font-size: var(--fs-medium);
-  font-weight: 800;
-  line-height: 0.94;
+/* Display: the cover line. Tight but never touching (Geist 600 at −0.055em). */
+@utility type-display {
+  font-size: var(--fs-display);
+  font-weight: 600;
+  line-height: 0.84;
   letter-spacing: -0.058em;
+}
+
+/* Section statements */
+@utility type-h1 {
+  font-size: var(--fs-h1);
+  font-weight: 600;
+  line-height: 0.88;
+  letter-spacing: -0.052em;
+}
+
+@utility type-h2 {
+  font-size: var(--fs-h2);
+  font-weight: 600;
+  line-height: 0.92;
+  letter-spacing: -0.045em;
+}
+
+/* Editorial lead: long sentences set large, lighter weight */
+@utility type-lead {
+  font-size: var(--fs-lead);
+  font-weight: 450;
+  line-height: 1.08;
+  letter-spacing: -0.032em;
 }
 
 @utility type-body {
   font-size: var(--fs-body);
-  font-weight: 500;
-  line-height: 1.42;
-  letter-spacing: -0.022em;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: -0.01em;
 }
 
 @utility type-nav {
-  font-size: 16px;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+
+/* Technical label: container codes, indices, captions */
+@utility type-mono {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Legacy names, mapped onto the new scale */
+@utility type-hero {
+  font-size: var(--fs-display);
   font-weight: 600;
-  letter-spacing: -0.025em;
+  line-height: 0.84;
+  letter-spacing: -0.058em;
+}
+
+@utility type-section {
+  font-size: var(--fs-h1);
+  font-weight: 600;
+  line-height: 0.88;
+  letter-spacing: -0.052em;
+}
+
+@utility type-medium {
+  font-size: var(--fs-h2);
+  font-weight: 600;
+  line-height: 0.92;
+  letter-spacing: -0.045em;
 }
 
 @utility type-label {
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0.01em;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
 @utility gutter-x {
   padding-inline: var(--gutter);
+}
+
+/* 4 / 12 column editorial grid */
+@utility grid-site {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: var(--col-gap);
+  @media (min-width: 768px) {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+}
+
+@layer components {
+/* The Portline slash, as a reusable graphic: two forward-leaning bars */
+.slashes {
+  display: inline-block;
+  width: 0.72em;
+  height: 0.5em;
+  background:
+    linear-gradient(currentColor, currentColor) 0 0 / 0.2em 100% no-repeat,
+    linear-gradient(currentColor, currentColor) 0.36em 0 / 0.2em 100% no-repeat;
+  transform: skewX(-20deg);
+  vertical-align: 0.02em;
+}
+
 }
 
 /* ── Masked line reveals ─────────────────────────────────── */
@@ -171,7 +245,7 @@ body {
 }
 
 .motion [data-hero-stop] {
-  transform: scale(0);
+  opacity: 0;
 }
 
 .motion [data-clip-reveal] {
@@ -205,21 +279,193 @@ body {
   transform-origin: left center;
 }
 
-/* Header hide / show and over-content state */
+/* Header: transparent over footage, frosted paper over light sections,
+   frosted night over dark ones. Tone is set from the section underneath. */
 .site-header {
+  --hdr-fg: var(--color-white);
+  color: var(--hdr-fg);
   transition:
     transform 0.6s var(--ease-out-expo),
-    background-color 0.4s ease,
-    box-shadow 0.4s ease;
+    background-color 0.45s ease,
+    color 0.35s ease,
+    box-shadow 0.45s ease;
 }
 
 .site-header[data-hidden="true"] {
   transform: translate3d(0, -100%, 0);
 }
 
-.site-header[data-solid="true"] {
-  background-color: rgb(248 248 246 / 0.96);
-  box-shadow: 0 1px 0 var(--color-line);
+.site-header[data-tone="light"] {
+  --hdr-fg: var(--color-ink);
+  background-color: rgb(242 241 237 / 0.82);
+  box-shadow: 0 1px 0 rgb(11 11 12 / 0.08);
+  backdrop-filter: blur(14px) saturate(1.2);
+}
+
+.site-header[data-tone="dark"] {
+  --hdr-fg: var(--color-white);
+  background-color: rgb(14 15 16 / 0.72);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.07);
+  backdrop-filter: blur(14px) saturate(1.2);
+}
+
+@layer components {
+/* ── Buttons ─────────────────────────────────────────────── */
+
+.btn {
+  --btn-bg: var(--color-ink);
+  --btn-fg: var(--color-white);
+  --btn-line: transparent;
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  height: 46px;
+  padding: 0 14px 0 18px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+  box-shadow: inset 0 0 0 1px var(--btn-line);
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  transition:
+    color 0.45s var(--ease-out-expo),
+    box-shadow 0.45s var(--ease-out-expo);
+}
+
+.btn[data-size="lg"] {
+  height: 58px;
+  gap: 20px;
+  padding: 0 18px 0 24px;
+  font-size: 17px;
+}
+
+.btn[data-tone="paper"] {
+  --btn-bg: var(--color-white);
+  --btn-fg: var(--color-ink);
+}
+
+.btn[data-tone="ghost"] {
+  --btn-bg: transparent;
+  --btn-fg: currentColor;
+  --btn-line: currentColor;
+}
+
+/* the slash-angled orange wipe */
+.btn::before {
+  content: "";
+  position: absolute;
+  inset: 0 -40px;
+  z-index: -1;
+  background: var(--color-orange);
+  transform: translate3d(-102%, 0, 0) skewX(-20deg);
+  transition: transform 0.6s var(--ease-out-expo);
+}
+
+.btn:hover,
+.btn:focus-visible {
+  --btn-fg: var(--color-white);
+  --btn-line: transparent;
+  color: var(--color-white);
+}
+
+.btn:hover::before,
+.btn:focus-visible::before {
+  transform: translate3d(0, 0, 0) skewX(-20deg);
+}
+
+.btn__label {
+  position: relative;
+  display: block;
+  height: 1.2em;
+  overflow: hidden;
+  line-height: 1.2;
+}
+
+.btn__text {
+  display: block;
+  transition: transform 0.55s var(--ease-out-expo);
+}
+
+.btn:hover .btn__text,
+.btn:focus-visible .btn__text {
+  transform: translate3d(0, -100%, 0);
+}
+
+.btn__icon {
+  position: relative;
+  display: block;
+  width: 17px;
+  height: 17px;
+  overflow: hidden;
+}
+
+.btn[data-size="lg"] .btn__icon {
+  width: 20px;
+  height: 20px;
+}
+
+.btn__arrow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transition: transform 0.55s var(--ease-out-expo);
+}
+
+.btn__arrow--in {
+  transform: translate3d(-110%, 110%, 0);
+}
+
+.btn:hover .btn__arrow,
+.btn:focus-visible .btn__arrow {
+  transform: translate3d(110%, -110%, 0);
+}
+
+.btn:hover .btn__arrow--in,
+.btn:focus-visible .btn__arrow--in {
+  transform: translate3d(0, 0, 0);
+}
+
+/* Nav link: a short orange slash slides in before the label on hover */
+.nav-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  transition: transform 0.5s var(--ease-out-expo);
+}
+
+.nav-link::before {
+  content: "";
+  position: absolute;
+  left: -12px;
+  top: 50%;
+  width: 3px;
+  height: 11px;
+  margin-top: -5.5px;
+  background: var(--color-orange);
+  transform: skewX(-20deg) scaleY(0);
+  transform-origin: 50% 100%;
+  transition: transform 0.45s var(--ease-out-expo);
+}
+
+.nav-link:hover,
+.nav-link:focus-visible,
+.nav-link[aria-current="true"] {
+  transform: translate3d(4px, 0, 0);
+}
+
+.nav-link:hover::before,
+.nav-link:focus-visible::before,
+.nav-link[aria-current="true"]::before {
+  transform: skewX(-20deg) scaleY(1);
+}
+
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -255,4 +501,73 @@ body {
 
 .motion [data-j-indicator] {
   opacity: 0;
+}
+
+.motion [data-j-big-in] {
+  transform: translate3d(0, 105%, 0);
+}
+
+/* ── Hero: brand loader, scroll cue ──────────────────────── */
+
+@layer components {
+/* First paint only, motion on: the slashes draw, then the curtain lifts on a slant.
+   Pure CSS (no JS dependency), never blocks interaction. */
+.loader {
+  display: none;
+}
+
+.motion .loader {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  background: var(--color-night);
+  pointer-events: none;
+  animation: loader-lift 0.75s var(--ease-in-out-quint) 0.55s both;
+}
+
+.loader__bar {
+  display: block;
+  width: 14px;
+  height: 46px;
+  background: var(--color-orange);
+  transform: skewX(-20deg) scaleY(0);
+  transform-origin: 50% 100%;
+  animation: loader-bar 0.42s var(--ease-out-expo) both;
+}
+
+.loader__bar + .loader__bar {
+  margin-left: 10px;
+  animation-delay: 0.1s;
+}
+
+}
+
+@keyframes loader-bar {
+  to {
+    transform: skewX(-20deg) scaleY(1);
+  }
+}
+
+@keyframes loader-lift {
+  0% {
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+  }
+  100% {
+    clip-path: polygon(0 0, 100% 0, 100% 0, 0 0);
+  }
+}
+
+@keyframes scroll-tick {
+  0% {
+    transform: translate3d(0, -100%, 0);
+  }
+  100% {
+    transform: translate3d(0, 300%, 0);
+  }
+}
+
+.scroll-tick {
+  animation: scroll-tick 1.8s var(--ease-in-out-quint) infinite;
 }

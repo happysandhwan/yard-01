@@ -15,6 +15,13 @@ import ContainerJourney from "@/components/container-journey/ContainerJourney";
 export default function Home() {
   return (
     <>
+      {/* Brand loader: the two slashes draw, then lift away (CSS only, first paint) */}
+      <div className="loader" aria-hidden="true">
+        <span className="flex">
+          <span className="loader__bar" />
+          <span className="loader__bar" />
+        </span>
+      </div>
       <a
         href="#about"
         className="fixed left-4 top-4 z-[60] -translate-y-24 rounded-full bg-ink px-5 py-3 type-nav text-white focus-visible:translate-y-0"

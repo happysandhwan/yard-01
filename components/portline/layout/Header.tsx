@@ -1,20 +1,24 @@
 "use client";
 
 /**
- * Transparent header over the hero.
- *  - slides away while scrolling down, returns on scroll up
- *  - becomes a solid off-white bar once past the hero, so it stays legible
- *    over photography and the dark footer
- *  - on mobile, a Menu button opens the fullscreen MobileMenu
+ * Minimal floating header that adapts to what is underneath it.
+ *  - Each section declares data-header-tone="media" | "light" | "dark":
+ *    media = transparent + white (over film / photography),
+ *    light = frosted paper + ink, dark = frosted night + white.
+ *  - Slides away while scrolling down, returns on scroll up.
+ *  - The link for the section in view is marked (orange slash).
+ *  - On phones, a Menu button opens the fullscreen MobileMenu.
  * Scroll state is written to data-attributes (no React re-render per frame).
  */
-import { ArrowUpRight } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Logo from "@/components/portline/ui/Logo";
+import Button from "@/components/portline/ui/Button";
 import MobileMenu from "@/components/portline/layout/MobileMenu";
 import { CONTACT, NAV } from "@/data/content";
 import { EASE, ScrollTrigger, gsap } from "@/lib/animations";
 import { getLenis, scrollToHash } from "@/lib/lenis";
+
+type Tone = "media" | "light" | "dark";
 
 export default function Header() {
   const headerRef = useRef<HTMLElement>(null);
@@ -23,7 +27,6 @@ export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuOpenRef = useRef(false);
 
-  // Entrance (part of the hero load sequence) + scroll behaviour
   useEffect(() => {
     const header = headerRef.current;
     const inner = innerRef.current;
@@ -31,20 +34,42 @@ export default function Header() {
 
     const motion = matchMedia("(prefers-reduced-motion: no-preference)").matches;
     const intro = motion
-      ? gsap.fromTo(inner, { yPercent: -110, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: 1, ease: EASE.out, delay: 0.25 })
+      ? gsap.fromTo(inner, { yPercent: -60, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: 1.1, ease: EASE.out, delay: 0.55 })
       : null;
+
+    const links = Array.from(header.querySelectorAll<HTMLAnchorElement>("[data-nav-link]"));
+    let lastTone = "";
+    let lastActive = "";
+
+    // Tone + active section: whatever sits under the header's middle line
+    const update = (y: number, direction: number) => {
+      if (menuOpenRef.current) return;
+      const probe = header.offsetHeight / 2;
+      let tone: Tone = "light";
+      let active = "";
+      for (const el of document.querySelectorAll<HTMLElement>("[data-header-tone]")) {
+        const r = el.getBoundingClientRect();
+        if (r.top <= probe && r.bottom > probe) {
+          tone = el.dataset.headerTone as Tone;
+          active = el.id ? `#${el.id}` : "";
+          break;
+        }
+      }
+      if (tone !== lastTone) header.dataset.tone = lastTone = tone;
+      if (active !== lastActive) {
+        lastActive = active;
+        for (const l of links) l.setAttribute("aria-current", String(l.getAttribute("href") === active));
+      }
+      header.dataset.hidden = String(direction === 1 && y > 160);
+    };
 
     const st = ScrollTrigger.create({
       start: 0,
       end: "max",
-      onUpdate: (self) => {
-        const y = self.scroll();
-        const pastHero = y > window.innerHeight * 0.85;
-        header.dataset.solid = String(pastHero && !menuOpenRef.current);
-        const hide = self.direction === 1 && y > 140 && !menuOpenRef.current;
-        header.dataset.hidden = String(hide);
-      },
+      onUpdate: (self) => update(self.scroll(), self.direction),
+      onRefresh: (self) => update(self.scroll(), 0),
     });
+    update(window.scrollY, 0);
 
     return () => {
       intro?.kill();
@@ -58,11 +83,14 @@ export default function Header() {
     const header = headerRef.current;
     if (header) {
       header.dataset.hidden = "false";
-      header.dataset.solid = open ? "false" : String(window.scrollY > window.innerHeight * 0.85);
+      if (open) header.dataset.tone = "media";
     }
     const lenis = getLenis();
     if (open) lenis?.stop();
-    else lenis?.start();
+    else {
+      lenis?.start();
+      ScrollTrigger.update();
+    }
     document.documentElement.style.overflow = open ? "hidden" : "";
   }, []);
 
@@ -75,30 +103,24 @@ export default function Header() {
     [setMenu],
   );
 
-  const tone = menuOpen ? "light" : "dark";
-
   return (
     <>
-      <header
-        ref={headerRef}
-        className="site-header fixed inset-x-0 top-0 z-50"
-        data-hidden="false"
-        data-solid="false"
-      >
+      <header ref={headerRef} className="site-header fixed inset-x-0 top-0 z-50" data-hidden="false" data-tone="media">
         <div
           ref={innerRef}
           data-header-inner=""
-          className="gutter-x mx-auto grid h-[var(--header-h)] max-w-[var(--max-w)] grid-cols-[1fr_auto] items-center md:grid-cols-[1fr_auto_1fr]"
+          className="grid-site mx-auto h-[var(--header-h)] max-w-[var(--max-w)] items-center gutter-x"
         >
-          <a href="#top" aria-label="Portline — back to top" className="justify-self-start">
-            <Logo tone={tone} className="text-[26px] transition-colors duration-300 md:text-[31px]" />
+          <a href="#top" aria-label="Portline — back to top" className="col-span-2 justify-self-start md:col-span-3">
+            <Logo className="text-[23px] md:text-[25px]" />
           </a>
 
-          <nav aria-label="Primary" className="hidden md:block">
-            <ul className="flex items-center gap-[clamp(36px,3.4vw,54px)]">
-              {NAV.map((item) => (
+          <nav aria-label="Primary" className="hidden md:col-span-5 md:col-start-6 md:block lg:col-span-4 lg:col-start-7">
+            <ul className="flex items-center gap-[clamp(26px,2.6vw,44px)]">
+              {NAV.map((item, i) => (
                 <li key={item.href}>
-                  <a href={item.href} className="link-wipe type-nav text-ink">
+                  <a href={item.href} data-nav-link="" aria-current="false" className="nav-link type-nav">
+                    <span className="mr-1.5 font-mono text-[10px] font-medium tracking-normal opacity-55">0{i + 1}</span>
                     {item.label}
                   </a>
                 </li>
@@ -106,18 +128,10 @@ export default function Header() {
             </ul>
           </nav>
 
-          <div className="flex items-center justify-self-end">
-            <a
-              href={CONTACT.href}
-              className="group hidden h-12 items-center gap-2.5 rounded-full bg-ink px-6 type-nav text-white transition-colors duration-400 ease-out-expo hover:bg-orange focus-visible:bg-orange md:inline-flex"
-            >
+          <div className="col-span-2 flex items-center justify-self-end md:col-span-2 md:col-start-11 lg:col-span-2 lg:col-start-11">
+            <Button href={CONTACT.href} tone="ghost" className="max-md:hidden">
               {CONTACT.label}
-              <ArrowUpRight
-                aria-hidden="true"
-                strokeWidth={2}
-                className="size-[17px] transition-transform duration-400 ease-out-expo group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-              />
-            </a>
+            </Button>
 
             <button
               ref={menuButtonRef}
@@ -125,20 +139,18 @@ export default function Header() {
               aria-expanded={menuOpen}
               aria-controls="mobile-menu"
               onClick={() => (menuOpen ? closeMenu() : setMenu(true))}
-              className={`flex h-11 items-center gap-3 type-nav transition-colors duration-300 md:hidden ${
-                menuOpen ? "text-white" : "text-ink"
-              }`}
+              className="flex h-11 items-center gap-3 type-nav md:hidden"
             >
               <span>{menuOpen ? "Close" : "Menu"}</span>
-              <span aria-hidden="true" className="relative block h-3 w-7">
+              <span aria-hidden="true" className="relative block h-[11px] w-6">
                 <span
-                  className={`absolute left-0 top-0 h-[2px] w-full bg-current transition-transform duration-500 ease-out-expo ${
-                    menuOpen ? "translate-y-[5px] rotate-45" : ""
+                  className={`absolute left-0 top-0 h-[1.5px] w-full bg-current transition-transform duration-500 ease-out-expo ${
+                    menuOpen ? "translate-y-[4.75px] rotate-45" : ""
                   }`}
                 />
                 <span
-                  className={`absolute bottom-0 left-0 h-[2px] w-full bg-current transition-transform duration-500 ease-out-expo ${
-                    menuOpen ? "-translate-y-[5px] -rotate-45" : ""
+                  className={`absolute bottom-0 left-0 h-[1.5px] w-full bg-current transition-transform duration-500 ease-out-expo ${
+                    menuOpen ? "-translate-y-[4.75px] -rotate-45" : ""
                   }`}
                 />
               </span>

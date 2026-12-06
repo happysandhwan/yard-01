@@ -1,73 +1,73 @@
 "use client";
 
 /**
- * 03 — Services. Full-bleed crane photograph: the orange container hangs from
- * its spreader on the right, the left is open for the heading and a plain
- * list of services (text rows with hairlines — no cards).
- *
- * The container, spreader and cables are one photograph, so they always move
- * together as one mechanical system: only the camera (the wrapper) moves.
+ * 02 — Services. Editorial split.
+ *  Left (paper): label, "Seamless / logistics.", a numbered index of the three
+ *  services set large (rows with hairlines, not cards) and one CTA.
+ *  Right: the crane photograph cut on the Portline slash angle. The cut opens
+ *  as the section scrolls in (scrubbed), the camera keeps drifting toward the
+ *  hanging container; hovering a service leans the camera in.
  */
-import { ArrowRight } from "lucide-react";
 import { useRef } from "react";
 import CinematicMedia from "@/components/portline/animation/CinematicMedia";
 import TextReveal from "@/components/portline/animation/TextReveal";
+import Button from "@/components/portline/ui/Button";
+import SectionLabel from "@/components/portline/ui/SectionLabel";
 import { SERVICES } from "@/data/content";
 import { useScrollAnimation } from "@/hooks/useScrollAnimation";
-import { EASE, STAGGER, enterTrigger, gsap, revealLines } from "@/lib/animations";
+import { EASE, enterTrigger, gsap, revealLines } from "@/lib/animations";
+
+/* The logo's slash leans ~19.7° from vertical: tan(19.7°) ≈ 0.358 of the frame height. */
+const SLANT = 0.358;
 
 export default function ServicesSection() {
   const ref = useRef<HTMLElement>(null);
 
   useScrollAnimation(ref, ({ desktop }, root) => {
     const q = gsap.utils.selector(root);
-    const camera = q("[data-svc-camera]");
+    const frame = q("[data-svc-frame]")[0] as HTMLElement | undefined;
+    if (!frame) return;
 
-    // Reveal: the frame opens from a narrower window as the section arrives
+    // Slanted cut that opens from the right edge as the section arrives
+    const cut = (open: number) => {
+      const w = frame.offsetWidth || 1;
+      const h = frame.offsetHeight || 1;
+      const s = desktop ? ((SLANT * h) / w) * 100 : 0; // slant as % of width
+      const left = 100 - open * 100; // 100 → 0
+      return desktop
+        ? `polygon(${left + s}% 0%, 100% 0%, 100% 100%, ${left}% 100%)`
+        : `polygon(0% ${(1 - open) * 100 + 8}%, 100% ${(1 - open) * 100}%, 100% 100%, 0% 100%)`;
+    };
+    const state = { open: 0.12 };
     gsap.fromTo(
-      q("[data-svc-frame]"),
-      { clipPath: desktop ? "inset(10% 4% 0% 4%)" : "inset(6% 0% 0% 0%)" },
+      state,
+      { open: desktop ? 0.12 : 0.2 },
       {
-        clipPath: "inset(0% 0% 0% 0%)",
+        open: 1,
         ease: "none",
-        scrollTrigger: { trigger: root, start: "top bottom", end: "top top", scrub: 0.6 },
+        onUpdate: () => (frame.style.clipPath = cut(state.open)),
+        scrollTrigger: { trigger: root, start: desktop ? "top 85%" : "top 40%", end: desktop ? "top 5%" : "bottom 85%", scrub: 0.5, invalidateOnRefresh: true },
       },
     );
 
-    // Camera slowly approaches the container while drifting vertically
+    // Camera drifts toward the container while the section passes
     gsap.fromTo(
-      camera,
-      { scale: 1.04, yPercent: -5 },
-      {
-        scale: desktop ? 1.16 : 1.1,
-        yPercent: 5,
-        ease: "none",
-        scrollTrigger: { trigger: root, start: "top bottom", end: "bottom top", scrub: 0.8 },
-      },
+      q("[data-svc-camera]"),
+      { scale: 1.12, yPercent: -4 },
+      { scale: 1.02, yPercent: 4, ease: "none", scrollTrigger: { trigger: root, start: "top bottom", end: "bottom top", scrub: 0.8 } },
     );
 
-    // Copy
     gsap
-      .timeline({ scrollTrigger: enterTrigger(root, "top 55%") })
-      .add(revealLines(q("[data-reveal-line]")), 0)
-      .fromTo(
-        q("[data-svc-row]"),
-        { opacity: 0, y: 24 },
-        { opacity: 1, y: 0, duration: 0.8, ease: EASE.outSoft, stagger: STAGGER.rows + 0.04 },
-        0.35,
-      )
-      .fromTo(
-        q("[data-svc-rule]"),
-        { scaleX: 0 },
-        { scaleX: 1, duration: 0.9, ease: EASE.inOut, stagger: STAGGER.rows + 0.04 },
-        0.4,
-      );
+      .timeline({ scrollTrigger: enterTrigger(root, "top 60%") })
+      .fromTo(q("[data-fade]"), { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.7, ease: EASE.outSoft, stagger: 0.05 }, 0)
+      .add(revealLines(q("[data-reveal-line]"), { stagger: 0.12 }), 0.05)
+      .fromTo(q("[data-svc-row]"), { opacity: 0, y: 28 }, { opacity: 1, y: 0, duration: 0.9, ease: EASE.outSoft, stagger: 0.09 }, 0.3)
+      .fromTo(q("[data-svc-rule]"), { scaleX: 0 }, { scaleX: 1, duration: 1, ease: EASE.inOut, stagger: 0.09 }, 0.3);
 
-    // Hover: the camera leans in a touch toward the container
     if (desktop) {
       const lean = q("[data-svc-lean]");
       const rows = q("[data-svc-row]");
-      const on = () => gsap.to(lean, { scale: 1.035, duration: 1.1, ease: EASE.outSoft, overwrite: true });
+      const on = () => gsap.to(lean, { scale: 1.04, duration: 1.1, ease: EASE.outSoft, overwrite: true });
       const off = () => gsap.to(lean, { scale: 1, duration: 1.1, ease: EASE.outSoft, overwrite: true });
       rows.forEach((r) => {
         r.addEventListener("pointerenter", on);
@@ -85,51 +85,56 @@ export default function ServicesSection() {
     <section
       ref={ref}
       id="services"
+      data-header-tone="light"
       aria-labelledby="services-title"
-      className="relative z-10 flex h-[100svh] min-h-[680px] items-center overflow-hidden bg-paper"
+      className="relative z-10 flex flex-col overflow-hidden bg-paper md:block md:min-h-[100svh]"
     >
-      <div data-svc-frame="" className="absolute inset-x-0 bottom-0 top-[50%] overflow-hidden landscape:md:top-0">
-        <div data-svc-camera="" className="absolute inset-0 origin-[68%_55%]">
-          <div data-svc-lean="" className="absolute inset-0 origin-[68%_55%]">
-            <CinematicMedia {...SERVICES.media} sizes="100vw" />
+      {/* Photograph: right half on desktop, a slanted band under the copy on phones */}
+      <div
+        data-svc-frame=""
+        className="relative h-[62svh] w-full overflow-hidden max-md:order-last md:absolute md:inset-y-0 md:right-0 md:h-auto md:w-[56%]"
+      >
+        <div data-svc-camera="" className="absolute inset-0 origin-[62%_55%]">
+          <div data-svc-lean="" className="absolute inset-0 origin-[62%_55%]">
+            <CinematicMedia {...SERVICES.media} objectPosition="66% 50%" mobileObjectPosition="60% 58%" sizes="(min-width: 768px) 56vw, 100vw" />
           </div>
         </div>
-        {/* Soft daylight falloff on the text side only — keeps black type legible over steel */}
-        <div
-          aria-hidden="true"
-          className="absolute inset-y-0 left-0 hidden w-full landscape:md:block bg-[linear-gradient(90deg,rgb(236_238_239/0.7)_0%,rgb(236_238_239/0.42)_30%,rgb(236_238_239/0)_50%)] md:w-[78%]"
-        />
+        <p className="type-mono absolute bottom-5 right-[var(--gutter)] text-white/85 [text-shadow:0_1px_8px_rgb(0_0_0/0.35)]">Ship-to-shore crane · top-lift spreader</p>
       </div>
 
-      <div className="relative mx-auto w-full max-w-[var(--max-w)] gutter-x portrait:self-start portrait:pt-[calc(var(--header-h)+3vh)] max-md:self-start max-md:pt-[calc(var(--header-h)+3vh)]">
-        <TextReveal id="services-title" className="type-medium text-ink" lines={SERVICES.lines} />
+      <div className="relative mx-auto flex max-w-[var(--max-w)] flex-col gutter-x pb-[clamp(56px,9vh,110px)] pt-[clamp(110px,16vh,180px)] md:min-h-[100svh] md:justify-between">
+        <div className="md:w-[40%]">
+          <SectionLabel index="02">{SERVICES.label}</SectionLabel>
+          <TextReveal id="services-title" className="type-h2 mt-[clamp(24px,3.4vh,40px)] text-ink" lines={SERVICES.lines} />
+        </div>
 
-        <ul className="mt-[clamp(32px,3.6vw,56px)] w-full max-w-[380px]">
-          {SERVICES.items.map((item) => (
-            <li key={item.label} data-svc-row="" className="relative">
-              <a
-                href={item.href}
-                className="group flex h-[clamp(60px,5vw,76px)] items-center justify-between text-[clamp(22px,1.9vw,28px)] font-semibold tracking-[-0.035em] text-ink transition-colors duration-400 hover:text-orange focus-visible:text-orange"
-              >
-                <span>{item.label}</span>
-                <ArrowRight
-                  aria-hidden="true"
-                  strokeWidth={1.75}
-                  className="size-[1.05em] transition-transform duration-500 ease-out-expo group-hover:translate-x-2 group-focus-visible:translate-x-2"
-                />
-                <span
-                  data-svc-rule=""
-                  aria-hidden="true"
-                  className="absolute inset-x-0 bottom-0 h-px origin-left bg-ink/85"
-                />
-                <span
-                  aria-hidden="true"
-                  className="absolute inset-x-0 bottom-0 h-[2px] origin-right scale-x-0 bg-orange transition-transform duration-500 ease-out-expo group-hover:origin-left group-hover:scale-x-100 group-focus-visible:origin-left group-focus-visible:scale-x-100"
-                />
-              </a>
+        <div className="mt-14 md:mt-0 md:w-[40%]">
+          <ul>
+            {SERVICES.items.map((item, i) => (
+              <li key={item.label} data-svc-row="" className="relative">
+                <span data-svc-rule="" aria-hidden="true" className="absolute inset-x-0 top-0 block h-px origin-left bg-ink/20" />
+                <a
+                  href={item.href}
+                  className="group grid grid-cols-[36px_1fr_auto] md:grid-cols-[48px_1fr_auto] items-baseline py-[clamp(16px,2.2vh,26px)] text-ink transition-colors duration-400 hover:text-orange focus-visible:text-orange"
+                >
+                  <span className="font-mono text-[11px] tracking-[0.04em] text-muted">0{i + 1}</span>
+                  <span className="text-[clamp(24px,6.6vw,30px)] md:text-[clamp(28px,2.7vw,48px)] leading-none font-medium tracking-[-0.04em] transition-transform duration-500 ease-out-expo group-hover:translate-x-2 group-focus-visible:translate-x-2">
+                    {item.label}
+                  </span>
+                  <span aria-hidden="true" className="font-mono text-[14px] transition-transform duration-500 ease-out-expo group-hover:translate-x-1.5">
+                    →
+                  </span>
+                </a>
+              </li>
+            ))}
+            <li aria-hidden="true">
+              <span data-svc-rule="" className="block h-px origin-left bg-ink/20" />
             </li>
-          ))}
-        </ul>
+          </ul>
+          <div className="mt-[clamp(28px,4vh,44px)]" data-fade="">
+            <Button href={SERVICES.cta.href}>{SERVICES.cta.label}</Button>
+          </div>
+        </div>
       </div>
     </section>
   );

@@ -83,6 +83,12 @@ export function useJourneyTimeline(sectionRef: RefObject<HTMLElement | null>, { 
           scrollTrigger: { trigger: section, start: "top 75%", end: "top 15%", scrub: 0.5 },
         },
       );
+      // Chapter 01 numeral rises behind the stage as the section arrives
+      gsap.fromTo(
+        q('[data-j-big="0"] [data-j-big-in]'),
+        { yPercent: 105, y: 0 },
+        { yPercent: 0, y: 0, ease: "power3.out", scrollTrigger: { trigger: section, start: "top 65%", end: "top 5%", scrub: 0.5 } },
+      );
       gsap.fromTo(
         q("[data-j-indicator]"),
         { opacity: 0, y: 12 },
@@ -134,6 +140,13 @@ export function useJourneyTimeline(sectionRef: RefObject<HTMLElement | null>, { 
       // Animated on the heading block, not the masked line (that one belongs to the arrival reveal).
       tl.fromTo(q('[data-j-heading="0"]'), { y: 0, autoAlpha: 1 }, { y: -64, autoAlpha: 0, duration: 0.04, ease: "power1.in", immediateRender: false }, 0.148);
 
+      // Oversized chapter numerals behind the machinery: masked rise in (inner), fade out (outer)
+      tl.fromTo(q('[data-j-big="0"]'), { opacity: 1, yPercent: 0 }, { opacity: 0, yPercent: -6, duration: 0.035, ease: "power1.in", immediateRender: false }, CHAPTERS[0].end - 0.045);
+      for (const i of [1, 3]) {
+        tl.fromTo(q(`[data-j-big="${i}"] [data-j-big-in]`), { yPercent: 105, y: 0 }, { yPercent: 0, y: 0, duration: 0.045, ease: "power3.out", immediateRender: false }, CHAPTERS[i].start + 0.012);
+        tl.fromTo(q(`[data-j-big="${i}"]`), { opacity: 1 }, { opacity: 0, duration: 0.03, ease: "power1.in", immediateRender: false }, CHAPTERS[i].end - (i === 3 ? 0.09 : 0.04));
+      }
+
       // 02 · From stack / to truck.
       gsap.set(q(lines(1, 2)), { yPercent: 112 });
       lineIn(lines(1, 2), CHAPTERS[1].start + 0.006);
@@ -148,11 +161,12 @@ export function useJourneyTimeline(sectionRef: RefObject<HTMLElement | null>, { 
 
       // 04 · Delivered with / precision. — fades as the camera closes on the doors
       gsap.set(q(lines(3, 2)), { yPercent: 112 });
-      lineIn(lines(3, 2), CHAPTERS[3].start + 0.01);
+      lineIn(lines(3, 2), CHAPTERS[3].start + 0.03); // once the camera has cleared the warehouse roofline
       lineOut(lines(3, 2), 0.798, 0.022);
 
       // 05 · through the doors: the indicator leaves, the interior's dark settles to the footer tone
-      tl.fromTo(q("[data-j-indicator]"), { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.02, immediateRender: false }, 0.955);
+      // opacity only: autoAlpha's visibility could stick at "hidden" after a refresh / restored scroll
+      tl.fromTo(q("[data-j-indicator]"), { opacity: 1 }, { opacity: 0, duration: 0.02, immediateRender: false }, 0.955);
       tl.fromTo(q("[data-j-band]"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.024, ease: "power1.in", immediateRender: false }, 0.972);
 
       // Exact length: the proxy defines 0…1 (nothing extends past it)

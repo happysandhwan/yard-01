@@ -100,7 +100,7 @@ export default function ContainerJourney() {
   if (mode === "static") {
     const stillRef = { current: 0.5 }; // loaded truck on the road, broadside, Portline mark visible
     return (
-      <section ref={sectionRef} id="journey" aria-labelledby="journey-title" className="relative z-10 bg-white">
+      <section ref={sectionRef} id="journey" data-header-tone="light" aria-labelledby="journey-title" className="relative z-10 bg-paper">
         <h2 id="journey-title" className="sr-only">
           The container journey
         </h2>
@@ -115,8 +115,9 @@ export default function ContainerJourney() {
     <section
       ref={sectionRef}
       id="journey"
+      data-header-tone="light"
       aria-labelledby="journey-title"
-      className="relative z-10 h-[100svh] min-h-[560px] overflow-hidden bg-white"
+      className="relative z-10 h-[100svh] min-h-[560px] overflow-hidden bg-paper"
     >
       <h2 id="journey-title" className="sr-only">
         The container journey

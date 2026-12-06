@@ -9,6 +9,7 @@
 import { useRef } from "react";
 import CinematicMedia from "@/components/portline/animation/CinematicMedia";
 import TextReveal from "@/components/portline/animation/TextReveal";
+import SectionLabel from "@/components/portline/ui/SectionLabel";
 import { INFRASTRUCTURE } from "@/data/content";
 import { useNear } from "@/hooks/useNear";
 import { useScrollAnimation } from "@/hooks/useScrollAnimation";
@@ -46,7 +47,10 @@ export default function InfrastructureSection() {
     );
 
     // Heading: masked reveal on arrival, fades as the next section approaches
-    gsap.timeline({ scrollTrigger: enterTrigger(root, "top 45%") }).add(revealLines(q("[data-reveal-line]"), { stagger: 0.12 }));
+    gsap
+      .timeline({ scrollTrigger: enterTrigger(root, "top 45%") })
+      .add(revealLines(q("[data-reveal-line]"), { stagger: 0.12 }), 0)
+      .fromTo(q("[data-fade]"), { opacity: 0 }, { opacity: 1, duration: 0.8, stagger: 0.08 }, 0.3);
     gsap.fromTo(
       q("[data-infra-copy]"),
       { opacity: 1, yPercent: 0 },
@@ -64,7 +68,8 @@ export default function InfrastructureSection() {
       ref={ref}
       id="network"
       aria-labelledby="network-title"
-      className="relative z-10 h-[100svh] min-h-[640px] overflow-hidden bg-[#2b2d30]"
+      data-header-tone="dark"
+      className="relative z-10 h-[100svh] min-h-[640px] overflow-hidden bg-[#2b2d30] text-white"
     >
       {/* Taller-than-viewport photo, centred on the road */}
       <div
@@ -76,13 +81,34 @@ export default function InfrastructureSection() {
         </div>
       </div>
 
-      <div className="relative z-10 grid h-full place-items-center">
-        <div data-infra-copy="" className="text-center">
+      {/* Local shades only: the road corridor (headline) and the top / bottom label bands */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgb(10_12_14/0.5)_0%,rgb(10_12_14/0)_22%,rgb(10_12_14/0)_80%,rgb(10_12_14/0.5)_100%)]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(42%_38%_at_50%_52%,rgb(10_12_14/0.42)_0%,rgb(10_12_14/0)_100%)]"
+      />
+
+      <div className="relative z-10 mx-auto flex h-full max-w-[var(--max-w)] flex-col gutter-x pb-[clamp(24px,4vh,40px)] pt-[calc(var(--header-h)+clamp(24px,5vh,56px))]">
+        <SectionLabel index="03" className="text-white">
+          {INFRASTRUCTURE.label}
+        </SectionLabel>
+        <div data-infra-copy="" className="grid flex-1 place-items-center text-center">
           <TextReveal
             id="network-title"
-            className="text-[clamp(56px,15vw,80px)] leading-[0.88] font-extrabold tracking-[-0.065em] text-white [text-shadow:0_2px_28px_rgb(0_0_0/0.35)] md:text-[clamp(72px,7.2vw,132px)]"
+            className="type-h1 text-white [text-shadow:0_2px_30px_rgb(0_0_0/0.3)]"
             lines={INFRASTRUCTURE.lines}
           />
+        </div>
+        <div className="flex items-end justify-between text-white/80">
+          <p className="type-mono" data-fade="">
+            Fig. 03 — {INFRASTRUCTURE.caption}
+          </p>
+          <p className="type-mono hidden md:block" data-fade="">
+            Drone · overhead
+          </p>
         </div>
       </div>
     </section>

@@ -1,21 +1,14 @@
-import { ArrowDown } from "lucide-react";
-
-/** Thin outlined circle + label, bottom-left of the hero. */
-export default function ScrollIndicator({ label, href }: { label: string; href: string }) {
+/**
+ * Scroll cue: a mono label beside a hairline track with an orange tick
+ * travelling down it. Quiet, technical, and it is also a link.
+ */
+export default function ScrollIndicator({ label, href, className = "" }: { label: string; href: string; className?: string }) {
   return (
-    <a
-      href={href}
-      className="group inline-flex items-center gap-4 text-[16px] font-medium tracking-[-0.02em] text-white"
-      data-fade=""
-    >
-      <span className="grid size-12 place-items-center rounded-full border border-white/85 transition-colors duration-300 group-hover:border-orange group-hover:bg-orange">
-        <ArrowDown
-          aria-hidden="true"
-          strokeWidth={1.5}
-          className="size-5 transition-transform duration-500 ease-out-expo group-hover:translate-y-0.5"
-        />
-      </span>
+    <a href={href} className={`group inline-flex items-center gap-3 type-mono ${className}`} data-fade="">
       <span>{label}</span>
+      <span aria-hidden="true" className="scroll-track relative block h-9 w-px overflow-hidden bg-current/30">
+        <span className="scroll-tick absolute left-0 top-0 block h-3 w-px bg-orange" />
+      </span>
     </a>
   );
 }

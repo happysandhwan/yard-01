@@ -72,27 +72,31 @@ export default function MobileMenu({ open, onClose }: Props) {
       aria-modal="true"
       aria-label="Site navigation"
       inert={!open}
-      className="invisible fixed inset-0 z-40 flex flex-col bg-night pt-[calc(var(--header-h)+6vh)] text-white md:hidden"
+      className="invisible fixed inset-0 z-40 flex flex-col bg-night pt-[calc(var(--header-h)+5vh)] text-white md:hidden"
       style={{ clipPath: "inset(0 0 100% 0)" }}
     >
+      <p className="gutter-x type-mono mb-6 text-white/45">
+        <span className="slashes mr-2 text-orange" aria-hidden="true" />
+        Menu
+      </p>
       <nav aria-label="Mobile" className="gutter-x flex-1">
-        <ul className="flex flex-col gap-1">
+        <ul className="flex flex-col border-t border-line-dark">
           {[...NAV, CONTACT].map((item, i) => (
             <li key={item.href + i} className="overflow-hidden border-b border-line-dark">
               <a
                 href={item.href}
                 onClick={(e) => go(e, item.href)}
                 data-menu-item=""
-                className="flex items-baseline justify-between py-4 text-[clamp(44px,13vw,72px)] leading-[0.95] font-extrabold tracking-[-0.06em] transition-colors hover:text-orange focus-visible:text-orange"
+                className="flex items-baseline justify-between py-[18px] text-[clamp(40px,12vw,64px)] leading-[0.95] font-semibold tracking-[-0.05em] transition-colors hover:text-orange focus-visible:text-orange"
               >
                 {item.label}
-                <span className="text-[14px] font-semibold tracking-normal text-white/50">0{i + 1}</span>
+                <span className="font-mono text-[11px] font-medium tracking-[0.06em] text-white/45">0{i + 1}</span>
               </a>
             </li>
           ))}
         </ul>
       </nav>
-      <div className="gutter-x flex items-center justify-between border-t border-line-dark py-6 text-[15px] font-medium text-white/70">
+      <div className="gutter-x flex items-center justify-between border-t border-line-dark py-6 font-mono text-[12px] tracking-[0.02em] text-white/70">
         <a href={`mailto:${FOOTER.email}`} className="inline-flex items-center gap-2 hover:text-white">
           {FOOTER.email}
           <ArrowUpRight aria-hidden="true" className="size-4" />

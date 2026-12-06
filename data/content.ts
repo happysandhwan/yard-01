@@ -14,17 +14,23 @@ export const NAV: NavItem[] = [
   { label: "About", href: "#about" },
   { label: "Services", href: "#services" },
   { label: "Network", href: "#network" },
+  { label: "Journey", href: "#journey" },
 ];
 
 export const CONTACT = { label: "Get in touch", href: "#contact" };
 
 export const HERO = {
-  lines: ["Moving the", "world"],
-  scrollLabel: "Scroll to explore",
+  lines: ["Moving", "the world"],
+  kicker: "Container shipping",
+  intro: "Ocean freight, warehousing and road transport — one line, from the quay to your door.",
+  /** The container this page follows, from the hero to the open doors of the journey. */
+  container: "PLTU 401258 7",
+  route: ["Port", "Road", "Dock"],
+  scrollLabel: "Scroll",
   /**
-   * Drone film (8 s, plays once and holds on the ship at sea). Encoded from
-   * public/assets/journey/…_1080p.mp4: H.264, faststart, no audio.
-   * Desktop 1920×1080 (5.4 MB) · mobile 1000×1080 centre cut (2.4 MB).
+   * Drone film (12 s, plays once and holds on the wide view). Encoded from
+   * public/assets/journey/12844620_1280_720_60fps.mp4: H.264 30 fps, faststart, no audio.
+   * Desktop 1280×720 (2.4 MB) · mobile 668×720 cut on the ship (1.9 MB).
    */
   media: {
     type: "video",
@@ -41,18 +47,20 @@ export const HERO = {
 };
 
 export const ABOUT = {
-  label: "01 / About",
+  label: "About",
   lines: ["Beyond", "borders."],
   body: "We connect ports and cities around the world with reliable, efficient and responsible container shipping.",
 };
 
 export const SERVICES = {
+  label: "Services",
   lines: ["Seamless", "logistics."],
   items: [
     { label: "Ocean freight", href: "#services" },
     { label: "Warehousing", href: "#services" },
     { label: "Road transport", href: "#transport" },
   ],
+  cta: { label: "Follow a container", href: "#journey" },
   media: {
     type: "image",
     src: craneContainer,
@@ -63,7 +71,9 @@ export const SERVICES = {
 };
 
 export const INFRASTRUCTURE = {
-  lines: ["Built", "for", "scale."],
+  label: "Network",
+  lines: ["Built for", "scale."],
+  caption: "Container terminal, top-down",
   media: {
     type: "image",
     src: yardAerial,
@@ -85,7 +95,9 @@ export const TRANSPORT = {
 };
 
 export const FOOTER = {
+  label: "Contact",
   lines: ["Let’s move", "forward."],
+  status: "Delivered",
   ctaLabel: "Start a conversation with Portline",
   email: "hello@portline.example",
   links: [...NAV, { label: "Contact", href: "#contact" }],

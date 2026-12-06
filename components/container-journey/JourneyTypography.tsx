@@ -11,6 +11,9 @@ export const JOURNEY_COPY = {
   /** Visible heading lines per chapter (null = no heading; chapter 03 uses the road backdrop). */
   headings: [["Ready to lift."], ["From stack", "to truck."], null, ["Delivered with", "precision."], null] as (string[] | null)[],
   road: "ON THE ROAD",
+  container: "PLTU 401258 7",
+  /** Oversized numerals behind the machinery (chapter 03 uses the road line, 05 is inside the box). */
+  numerals: ["01", "02", null, "04", null] as (string | null)[],
   description: [
     "A reach stacker drives up to a container stack, extends its boom, locks its spreader onto the white Portline container and lifts it clear.",
     "It turns with the container while a truck reverses in beneath it, lowers it onto the skeletal trailer and releases it.",
@@ -31,16 +34,32 @@ function Line({ children, attr }: { children: ReactNode; attr: string }) {
 }
 
 const headingClass =
-  "absolute left-0 top-0 text-[clamp(40px,10.5vw,64px)] leading-[0.95] font-extrabold tracking-[-0.06em] text-ink md:text-[clamp(64px,7vw,120px)] md:tracking-[-0.065em]";
+  "absolute left-0 top-0 text-[clamp(40px,11vw,64px)] leading-[0.92] font-semibold tracking-[-0.05em] text-ink md:text-[clamp(64px,7.2vw,132px)] md:tracking-[-0.052em] [text-shadow:0_0_6px_rgb(242_241_237/0.9),0_0_26px_rgb(242_241_237/0.85)]";
 
-/** Background typography — sits BEHIND the canvas (the truck drives in front of it). */
+/** Background typography — sits BEHIND the canvas (the machinery moves in front of it). */
 export function JourneyBackdrop() {
   return (
-    <div data-j-road="" aria-hidden="true" className="absolute inset-x-0 bottom-[24%] overflow-visible opacity-0 md:bottom-[21%]">
-      <p className="w-max pl-[6vw] text-[22vw] leading-[0.8] font-extrabold tracking-[-0.07em] whitespace-nowrap text-[#ECECEC]">
-        {JOURNEY_COPY.road}
-      </p>
-    </div>
+    <>
+      {JOURNEY_COPY.numerals.map((n, i) =>
+        n ? (
+          <p
+            key={n}
+            data-j-big={i}
+            aria-hidden="true"
+            className="absolute bottom-[14%] right-[var(--gutter)] overflow-hidden pt-[0.04em] text-[clamp(220px,58vw,420px)] leading-[0.76] font-semibold tracking-[-0.07em] text-bone md:bottom-[9%] md:text-[clamp(320px,38vw,720px)]"
+          >
+            <span data-j-big-in="" className="block">
+              {n}
+            </span>
+          </p>
+        ) : null,
+      )}
+      <div data-j-road="" aria-hidden="true" className="absolute inset-x-0 bottom-[24%] overflow-visible opacity-0 md:bottom-[21%]">
+        <p className="w-max pl-[6vw] text-[22vw] leading-[0.8] font-semibold tracking-[-0.065em] whitespace-nowrap text-bone">
+          {JOURNEY_COPY.road}
+        </p>
+      </div>
+    </>
   );
 }
 
@@ -68,11 +87,11 @@ export function JourneyOverlay() {
             ) : null,
           )}
           {/* Chapter 03: live speed from the truck's virtual velocity */}
-          <p data-j-speed="" className="absolute left-0 top-0 flex items-baseline gap-[0.18em] font-extrabold tracking-[-0.06em] text-ink opacity-0">
-            <span data-j-speed-value="" className="text-[clamp(40px,10.5vw,64px)] leading-[0.95] tabular-nums md:text-[clamp(64px,7vw,120px)]">
+          <p data-j-speed="" className="absolute left-0 top-0 flex items-baseline gap-[0.22em] font-semibold tracking-[-0.05em] text-ink opacity-0">
+            <span data-j-speed-value="" className="text-[clamp(40px,11vw,64px)] leading-[0.92] tabular-nums md:text-[clamp(64px,7.2vw,132px)]">
               00
             </span>
-            <span className="text-[clamp(18px,3.4vw,22px)] font-extrabold tracking-[-0.02em] text-orange md:text-[clamp(22px,2.2vw,38px)]">KM/H</span>
+            <span className="font-mono text-[clamp(12px,3vw,14px)] font-medium tracking-[0.06em] text-orange md:text-[clamp(13px,1vw,16px)]">KM/H</span>
           </p>
         </div>
       </div>
