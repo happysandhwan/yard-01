@@ -22,7 +22,7 @@ import { applyStacker, bindStackerGLB, buildStackerStandIn, type StackerRig } fr
 import { applyTruck, bindTruckGLB, buildTruckStandIn, type TruckRig } from "./TransportTruck";
 import { applyContainerDoors, buildContainer } from "./ShippingContainer";
 import { buildRoadMarkings, buildWarehouse } from "./Warehouse";
-import { getJourneyMaterials, retainJourneyMaterials } from "./materials";
+import { disposeJourneyMaterials, getJourneyMaterials } from "./materials";
 
 export type ModelAvailability = { reachStacker: boolean; truck: boolean };
 
@@ -191,11 +191,10 @@ function World({ progressRef, stackerScene, truckScene, keyRef, onStandIns }: Wo
 
   useEffect(() => {
     let live = true;
-    const release = retainJourneyMaterials();
     materialsReady.then(() => live && invalidate());
     return () => {
       live = false;
-      release();
+      disposeJourneyMaterials();
     };
   }, [invalidate, materialsReady]);
   useLayoutEffect(() => invalidate(), [size, invalidate]);

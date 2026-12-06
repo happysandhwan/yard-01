@@ -227,7 +227,7 @@ export function buildStackerStandIn(): StackerRig {
 }
 
 /** 40' telescopic top-lift spreader (level, long axis = Z). */
-export function buildSpreader() {
+function buildSpreader() {
   const M = getJourneyMaterials().materials;
   const g = new THREE.Group();
   g.name = "Spreader";

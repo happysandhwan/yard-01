@@ -15,24 +15,6 @@ export function getJourneyMaterials() {
   return cache;
 }
 
-let users = 0;
-
-/**
- * The journey and the hero container share these materials: each scene
- * retains them while mounted, and they are disposed when the last one leaves.
- */
-export function retainJourneyMaterials() {
-  users++;
-  getJourneyMaterials();
-  let released = false;
-  return () => {
-    if (released) return;
-    released = true;
-    users = Math.max(0, users - 1);
-    if (users === 0) disposeJourneyMaterials();
-  };
-}
-
 export function disposeJourneyMaterials() {
   if (!cache) return;
   Object.values(cache.textures).forEach((t) => t.dispose());
