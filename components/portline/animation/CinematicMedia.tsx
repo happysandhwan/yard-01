@@ -4,7 +4,8 @@
  * CinematicMedia — the replaceable media layer behind each section.
  *
  *   type "image"     Next.js optimised still (optional mobile art direction)
- *   type "video"     muted looping film, paused while off-screen
+ *   type "video"     muted film (looping, or played once and held on its last
+ *                    frame), paused while off-screen; optional portrait cut
  *   type "sequence"  canvas image sequence scrubbed by scroll through the
  *                    nearest <section> (frames: `${src}/0001.webp` …)
  *
@@ -22,10 +23,14 @@ export type CinematicMediaProps = {
   type: "image" | "video" | "sequence";
   src: Src;
   alt: string;
-  /** Portrait / small-screen crop (image only). */
+  /** Portrait / small-screen crop (image, or video file for ≤ 767px). */
   mobileSrc?: Src;
   /** Poster still for video and sequence (shown until frames are ready). */
   poster?: string;
+  /** Poster for the small-screen video cut. */
+  mobilePoster?: string;
+  /** Video: loop (default) or play once and hold the final frame. */
+  loop?: boolean;
   /** Number of frames for type "sequence". */
   frameCount?: number;
   objectPosition?: string;
@@ -113,34 +118,60 @@ function ImageMedia({
 
 /* ── Video ───────────────────────────────────────────────── */
 
-function VideoMedia({ src, poster, alt, objectPosition = "50% 50%", className = "" }: CinematicMediaProps) {
+const srcOf = (s: Src) => (typeof s === "string" ? s : s.src);
+const SMALL = "(max-width: 767px)";
+
+function VideoMedia({
+  src,
+  mobileSrc,
+  poster,
+  mobilePoster,
+  alt,
+  objectPosition = "50% 50%",
+  mobileObjectPosition,
+  loop = true,
+  preload,
+  className = "",
+}: CinematicMediaProps) {
   const ref = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
     const video = ref.current;
     if (!video) return;
+    // the right poster for the screen (the attribute can't be art-directed)
+    if (mobilePoster && matchMedia(SMALL).matches) video.poster = mobilePoster;
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return; // poster only
     const io = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) video.play().catch(() => {});
-      else video.pause();
+      // a play-once film stays on its final frame instead of restarting
+      if (entry.isIntersecting) {
+        if (!video.ended) video.play().catch(() => {});
+      } else video.pause();
     });
     io.observe(video);
     return () => io.disconnect();
-  }, []);
+  }, [mobilePoster]);
 
   return (
     <video
       ref={ref}
       className={`${fill} ${className}`}
-      style={{ objectPosition }}
-      src={typeof src === "string" ? src : src.src}
+      style={
+        {
+          objectPosition: `var(--media-pos, ${objectPosition})`,
+          "--media-pos-mobile": mobileObjectPosition ?? objectPosition,
+        } as CSSProperties
+      }
       poster={poster}
       muted
-      loop
+      loop={loop}
       playsInline
-      preload="metadata"
+      preload={preload ? "auto" : "metadata"}
       aria-label={alt}
-    />
+      data-media-video=""
+    >
+      {mobileSrc ? <source src={srcOf(mobileSrc)} type="video/mp4" media={SMALL} /> : null}
+      <source src={srcOf(src)} type="video/mp4" />
+    </video>
   );
 }
 

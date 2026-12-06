@@ -3,8 +3,6 @@
  * Copy and media live here so sections stay presentational and cinematic
  * assets (video / image sequences) can be swapped in without touching layout.
  */
-import heroShip from "@/public/images/hero/cargo-ship.webp";
-import heroShipMobile from "@/public/images/hero/cargo-ship-mobile.webp";
 import craneContainer from "@/public/images/services/crane-container.webp";
 import yardAerial from "@/public/images/infrastructure/shipping-yard-aerial.webp";
 import containerTruck from "@/public/images/transport/container-truck.webp";
@@ -23,13 +21,21 @@ export const CONTACT = { label: "Get in touch", href: "#contact" };
 export const HERO = {
   lines: ["Moving the", "world"],
   scrollLabel: "Scroll to explore",
+  /**
+   * Drone film (8 s, plays once and holds on the ship at sea). Encoded from
+   * public/assets/journey/…_1080p.mp4: H.264, faststart, no audio.
+   * Desktop 1920×1080 (5.4 MB) · mobile 1000×1080 centre cut (2.4 MB).
+   */
   media: {
-    type: "image",
-    src: heroShip,
-    mobileSrc: heroShipMobile,
-    alt: "A loaded container ship ploughs through the sea towards the camera, white spray breaking at its bow.",
-    objectPosition: "60% 58%",
-    mobileObjectPosition: "9% 50%",
+    type: "video",
+    src: "/videos/hero/port-to-sea-1080.mp4",
+    mobileSrc: "/videos/hero/port-to-sea-mobile.mp4",
+    poster: "/videos/hero/port-to-sea-poster.webp",
+    mobilePoster: "/videos/hero/port-to-sea-poster-mobile.webp",
+    loop: false,
+    alt: "Aerial drone shot pulling back from a container terminal, where a crane lifts an orange container above a truck, out over the water to a loaded container ship under way.",
+    objectPosition: "50% 50%",
+    mobileObjectPosition: "50% 50%",
     preload: true,
   } satisfies CinematicMediaProps,
 };

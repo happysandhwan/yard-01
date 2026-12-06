@@ -1,8 +1,9 @@
 "use client";
 
 /**
- * 01 — Hero. Full-bleed cargo ship, headline in the open sky top-left.
- * Load:   image fades in + settles from 1.06 → 1, lines rise, orange stop pops,
+ * 01 — Hero. Full-bleed drone film (port → open sea, plays once and holds on
+ * the ship), headline top-left over a soft atmospheric haze.
+ * Load:   film fades in + settles from 1.06 → 1, lines rise, orange stop pops,
  *         scroll cue fades in (≈1.4s total; the header animates itself).
  * Scroll: camera pushes in (1 → 1.12) and drifts slower than the page while
  *         the headline lifts and fades — movement starts on the first wheel tick.
@@ -22,8 +23,9 @@ export default function HeroSection() {
     const q = gsap.utils.selector(root);
     const media = q("[data-hero-media]");
     const img = root.querySelector<HTMLImageElement>("[data-media-img]");
+    const video = root.querySelector<HTMLVideoElement>("[data-media-video]");
 
-    // Entrance — paused until the hero photo is decoded (or 1.2s, whichever first)
+    // Entrance — paused until the hero media has a frame to show (or 1.2s, whichever first)
     const intro = gsap.timeline({ paused: true, defaults: { ease: EASE.out } });
     intro
       .to(media, { opacity: 1, duration: 1.1, ease: "power2.out" }, 0)
@@ -38,7 +40,10 @@ export default function HeroSection() {
       started = true;
       intro.play();
     };
-    if (!img || (img.complete && img.naturalWidth)) start();
+    if (video) {
+      if (video.readyState >= 2) start();
+      else video.addEventListener("loadeddata", start, { once: true });
+    } else if (!img || (img.complete && img.naturalWidth)) start();
     else img.addEventListener("load", start, { once: true });
     const fallback = window.setTimeout(start, 1200);
 
@@ -57,6 +62,7 @@ export default function HeroSection() {
     return () => {
       window.clearTimeout(fallback);
       img?.removeEventListener("load", start);
+      video?.removeEventListener("loadeddata", start);
     };
   });
 
@@ -73,6 +79,11 @@ export default function HeroSection() {
         <div data-hero-media="" className="absolute inset-0">
           <CinematicMedia {...HERO.media} />
         </div>
+        {/* Atmospheric haze top-left: keeps the black headline + header legible over sky, ship and water */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-[radial-gradient(115%_78%_at_0%_0%,rgb(242_245_247/0.78)_0%,rgb(242_245_247/0.5)_38%,rgb(242_245_247/0)_72%)] md:bg-[radial-gradient(75%_85%_at_0%_0%,rgb(242_245_247/0.8)_0%,rgb(242_245_247/0.5)_40%,rgb(242_245_247/0)_75%)]"
+        />
         {/* Grounds the bottom edge so the white scroll cue reads over bright water */}
         <div
           aria-hidden="true"

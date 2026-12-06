@@ -233,20 +233,24 @@ body {
 
 /* Art-directed focal point for media on small screens */
 @media (max-width: 767px) {
-  [data-media-img] {
+  [data-media-img],
+  [data-media-video] {
     --media-pos: var(--media-pos-mobile);
   }
 }
 
 /* Container Journey start states (only when motion is on) */
-.motion [data-j-h0],
-.motion [data-j-h1],
-.motion [data-j-final] {
+.motion [data-j-h0-0],
+.motion [data-j-h1-0],
+.motion [data-j-h1-1],
+.motion [data-j-h3-0],
+.motion [data-j-h3-1] {
   transform: translate3d(0, 112%, 0);
 }
 
-.motion [data-j-cta] {
-  transform: scale(0);
+.motion [data-j-speed],
+.motion [data-j-road] {
+  opacity: 0;
 }
 
 .motion [data-j-indicator] {
