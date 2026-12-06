@@ -1,14 +1,18 @@
 "use client";
 
 /**
- * 01 — Hero. Full-bleed drone film (port → open sea, plays once and holds on
- * the ship), headline top-left over a soft atmospheric haze.
+ * 01 — Hero. Full-bleed drone film (pulls back from a berthed container ship,
+ * plays once and holds), headline top-left over a soft atmospheric haze.
  * Load:   film fades in + settles from 1.06 → 1, lines rise, orange stop pops,
  *         scroll cue fades in (≈1.4s total; the header animates itself).
- * Scroll: camera pushes in (1 → 1.12) and drifts slower than the page while
- *         the headline lifts and fades — movement starts on the first wheel tick.
+ * Scroll: the hero pins. The headline lifts and fades while the white Portline
+ *         container is lowered into frame on a crane spreader (3D, in front of
+ *         the film), turns as it settles, then is hoisted out; the film pushes
+ *         in underneath. Then the page carries on to About.
+ *         Reduced motion / no WebGL: no pin, no container (the film still plays).
  */
-import { useRef } from "react";
+import dynamic from "next/dynamic";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import CinematicMedia from "@/components/portline/animation/CinematicMedia";
 import TextReveal from "@/components/portline/animation/TextReveal";
 import ScrollIndicator from "@/components/portline/ui/ScrollIndicator";
@@ -16,8 +20,55 @@ import { HERO } from "@/data/content";
 import { useScrollAnimation } from "@/hooks/useScrollAnimation";
 import { EASE, SCRUB, gsap, revealLines } from "@/lib/animations";
 
+const HeroContainerScene = dynamic(() => import("@/components/portline/hero/HeroContainerScene"), { ssr: false });
+
+/** Pinned length of the hero, in screen heights. */
+const HERO_PIN = { desktop: 1.4, mobile: 1.2 };
+
+/* 3D only when motion is welcome and WebGL exists (false on the server) */
+const REDUCED = "(prefers-reduced-motion: reduce)";
+function subscribeMotion(cb: () => void) {
+  const mq = matchMedia(REDUCED);
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+}
+let webgl: boolean | null = null;
+function readCanUse3D() {
+  if (matchMedia(REDUCED).matches) return false;
+  if (webgl === null) {
+    try {
+      const c = document.createElement("canvas");
+      webgl = !!(c.getContext("webgl2") || c.getContext("webgl"));
+    } catch {
+      webgl = false;
+    }
+  }
+  return webgl;
+}
+const readLowPower = () => {
+  const nav = navigator as Navigator & { deviceMemory?: number };
+  return (nav.hardwareConcurrency ?? 8) <= 4 || (nav.deviceMemory ?? 8) <= 4;
+};
+const noopSubscribe = () => () => {};
+
 export default function HeroSection() {
   const ref = useRef<HTMLElement>(null);
+  const progressRef = useRef(0);
+  const invalidateRef = useRef<(() => void) | null>(null);
+  const can3D = useSyncExternalStore(subscribeMotion, readCanUse3D, () => false);
+  const lowPower = useSyncExternalStore(noopSubscribe, readLowPower, () => false);
+  // The container starts above the frame, so the 3D layer can load after the film has started
+  const [mount3D, setMount3D] = useState(false);
+  useEffect(() => {
+    if (!can3D || mount3D) return;
+    const go = () => setMount3D(true);
+    const t = window.setTimeout(go, window.scrollY > 0 ? 0 : 900);
+    window.addEventListener("scroll", go, { once: true, passive: true });
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener("scroll", go);
+    };
+  }, [can3D, mount3D]);
 
   useScrollAnimation(ref, ({ desktop }, root) => {
     const q = gsap.utils.selector(root);
@@ -47,24 +98,53 @@ export default function HeroSection() {
     else img.addEventListener("load", start, { once: true });
     const fallback = window.setTimeout(start, 1200);
 
-    // Scroll — forward camera move. Separate wrappers from the intro targets
-    // so the two never fight over the same transform.
-    gsap
-      .timeline({
-        defaults: { ease: "none" },
-        scrollTrigger: { trigger: root, start: "top top", end: "bottom top", scrub: SCRUB * 0.6 },
-      })
-      .fromTo(q("[data-hero-parallax]"), { scale: 1, yPercent: 0 }, { scale: desktop ? 1.12 : 1.08, yPercent: 12 }, 0)
-      .fromTo(q("[data-hero-copy]"), { yPercent: 0 }, { yPercent: desktop ? -45 : -25 }, 0)
-      .fromTo(q("[data-hero-copy]"), { opacity: 1 }, { opacity: 0, duration: 0.55 }, 0.05)
-      .fromTo(q("[data-hero-cue]"), { opacity: 1 }, { opacity: 0, duration: 0.15 }, 0);
+    // Scroll. Separate wrappers from the intro targets so the two never fight
+    // over the same transform. With 3D the hero pins and one timeline drives
+    // the film, the copy and the container (progress → progressRef).
+    if (can3D) {
+      const proxy = { p: 0 };
+      const sync = () => {
+        progressRef.current = proxy.p;
+        invalidateRef.current?.();
+      };
+      gsap
+        .timeline({
+          defaults: { ease: "none" },
+          scrollTrigger: {
+            trigger: root,
+            start: "top top",
+            end: () => `+=${window.innerHeight * (desktop ? HERO_PIN.desktop : HERO_PIN.mobile)}`,
+            pin: true,
+            scrub: SCRUB * 0.6,
+            anticipatePin: 1,
+            invalidateOnRefresh: true,
+            refreshPriority: 1, // above the journey pin: measure this spacer first
+            onRefresh: sync,
+          },
+        })
+        .to(proxy, { p: 1, duration: 1, onUpdate: sync }, 0)
+        .fromTo(q("[data-hero-parallax]"), { scale: 1, yPercent: 0 }, { scale: desktop ? 1.12 : 1.08, yPercent: 4, duration: 1 }, 0)
+        .fromTo(q("[data-hero-copy]"), { yPercent: 0 }, { yPercent: desktop ? -45 : -25, duration: 0.24 }, 0)
+        .fromTo(q("[data-hero-copy]"), { opacity: 1 }, { opacity: 0, duration: 0.13 }, 0.01)
+        .fromTo(q("[data-hero-cue]"), { opacity: 1 }, { opacity: 0, duration: 0.06 }, 0);
+    } else {
+      gsap
+        .timeline({
+          defaults: { ease: "none" },
+          scrollTrigger: { trigger: root, start: "top top", end: "bottom top", scrub: SCRUB * 0.6 },
+        })
+        .fromTo(q("[data-hero-parallax]"), { scale: 1, yPercent: 0 }, { scale: desktop ? 1.12 : 1.08, yPercent: 12 }, 0)
+        .fromTo(q("[data-hero-copy]"), { yPercent: 0 }, { yPercent: desktop ? -45 : -25 }, 0)
+        .fromTo(q("[data-hero-copy]"), { opacity: 1 }, { opacity: 0, duration: 0.55 }, 0.05)
+        .fromTo(q("[data-hero-cue]"), { opacity: 1 }, { opacity: 0, duration: 0.15 }, 0);
+    }
 
     return () => {
       window.clearTimeout(fallback);
       img?.removeEventListener("load", start);
       video?.removeEventListener("loadeddata", start);
     };
-  });
+  }, [can3D]);
 
   const [first, last] = HERO.lines;
 
@@ -90,6 +170,13 @@ export default function HeroSection() {
           className="absolute inset-x-0 bottom-0 h-[30%] bg-[linear-gradient(0deg,rgb(12_22_32/0.42)_0%,rgb(12_22_32/0)_100%)]"
         />
       </div>
+
+      {/* 3D container layer: in front of the film, behind the headline */}
+      {mount3D ? (
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[5]">
+          <HeroContainerScene progressRef={progressRef} invalidateRef={invalidateRef} lowPower={lowPower} />
+        </div>
+      ) : null}
 
       <div data-hero-copy="" className="relative z-10 mx-auto max-w-[var(--max-w)] gutter-x pt-[calc(var(--header-h)+7vh)] md:pt-[max(calc(var(--header-h)+24px),15.5vh)]">
         <TextReveal
