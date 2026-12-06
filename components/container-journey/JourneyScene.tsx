@@ -16,11 +16,12 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { ContactShadows, Environment, Lightformer, useGLTF } from "@react-three/drei";
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, type MutableRefObject, type ReactNode, type RefObject } from "react";
 import * as THREE from "three";
-import { FRAMING, JOURNEY_MODELS, STACK, CONTAINER } from "@/lib/journeyConfig";
-import { computeJourneyState } from "@/lib/journeyAnimation";
+import { JOURNEY_MODELS, STACK, CONTAINER } from "@/lib/journeyConfig";
+import { computeJourneyState, solveCamera } from "@/lib/journeyAnimation";
 import { applyStacker, bindStackerGLB, buildStackerStandIn, type StackerRig } from "./ReachStacker";
 import { applyTruck, bindTruckGLB, buildTruckStandIn, type TruckRig } from "./TransportTruck";
-import { buildContainer } from "./ShippingContainer";
+import { applyContainerDoors, buildContainer } from "./ShippingContainer";
+import { buildRoadMarkings, buildWarehouse } from "./Warehouse";
 import { disposeJourneyMaterials, getJourneyMaterials } from "./materials";
 
 export type ModelAvailability = { reachStacker: boolean; truck: boolean };
@@ -41,7 +42,7 @@ export default function JourneyScene({ progressRef, invalidateRef, models, lowPo
       dpr={[1, maxDpr]}
       shadows="percentage"
       gl={{ antialias: true, alpha: true, powerPreference: "high-performance", toneMapping: THREE.NeutralToneMapping }}
-      camera={{ fov: 26, near: 0.5, far: 400, position: [0, 3, 40] }}
+      camera={{ fov: 26, near: 0.15, far: 600, position: [0, 3, 40] }}
       style={{ position: "absolute", inset: 0 }}
       aria-hidden="true"
     >
@@ -171,6 +172,23 @@ function World({ progressRef, stackerScene, truckScene, keyRef, onStandIns }: Wo
     onStandIns?.(list);
   }, [stacker, truck, onStandIns]);
 
+  // Chapters 04–05: destination + road (built once, hidden while off-screen)
+  const destination = useMemo(() => {
+    const warehouse = buildWarehouse();
+    const road = buildRoadMarkings();
+    return { warehouse, road };
+  }, []);
+  useEffect(
+    () => () => {
+      // geometry owned by these groups only (materials are shared + disposed below)
+      for (const g of [destination.warehouse, destination.road.group])
+        g.traverse((o) => (o as THREE.Mesh).isMesh && (o as THREE.Mesh).geometry.dispose());
+    },
+    [destination],
+  );
+  const groundRef = useRef<THREE.Mesh>(null);
+  const contactRef = useRef<THREE.Group>(null);
+
   useEffect(() => {
     let live = true;
     materialsReady.then(() => live && invalidate());
@@ -183,7 +201,18 @@ function World({ progressRef, stackerScene, truckScene, keyRef, onStandIns }: Wo
 
   const shadowTarget = useMemo(() => new THREE.Object3D(), []);
 
-  useFrame((state) => renderJourneyFrame(progressRef.current, state.camera as THREE.PerspectiveCamera, state.size, { stacker, truck, boxes, shadowTarget, key: keyRef.current }));
+  useFrame((state) =>
+    renderJourneyFrame(progressRef.current, state.camera as THREE.PerspectiveCamera, state.size, {
+      stacker,
+      truck,
+      boxes,
+      destination,
+      shadowTarget,
+      key: keyRef.current,
+      ground: groundRef.current,
+      contact: contactRef.current,
+    }),
+  );
 
   return (
     <>
@@ -192,57 +221,76 @@ function World({ progressRef, stackerScene, truckScene, keyRef, onStandIns }: Wo
       <primitive object={boxes.navy} />
       <primitive object={boxes.orange} />
       <primitive object={boxes.white} />
+      <primitive object={destination.warehouse} />
+      <primitive object={destination.road.group} />
       <primitive object={shadowTarget} />
-      {/* Transparent ground: only the shadows are drawn, the white stage shows through */}
-      <mesh rotation-x={-Math.PI / 2} position={[-10, 0, -8]} receiveShadow>
-        <planeGeometry args={[220, 220]} />
+      {/* Transparent ground: only the shadows are drawn, the white stage shows through. It follows the action. */}
+      <mesh ref={groundRef} rotation-x={-Math.PI / 2} position={[-10, 0, -8]} receiveShadow>
+        <planeGeometry args={[260, 260]} />
         <shadowMaterial transparent opacity={0.16} />
       </mesh>
-      <ContactShadows position={[-10, 0.005, -8]} scale={90} resolution={1024} far={5} blur={2.2} opacity={0.55} color="#1a1a1a" frames={Infinity} />
+      <ContactShadows ref={contactRef} position={[-10, 0.005, -8]} scale={90} resolution={1024} far={5} blur={2.2} opacity={0.55} color="#1a1a1a" frames={Infinity} />
     </>
   );
 }
+
+type FrameWorld = {
+  stacker: StackerRig;
+  truck: TruckRig;
+  boxes: { navy: THREE.Object3D; orange: THREE.Object3D; white: THREE.Object3D };
+  destination: { warehouse: THREE.Object3D; road: { group: THREE.Object3D; material: THREE.Material } };
+  shadowTarget: THREE.Object3D;
+  key: THREE.DirectionalLight | null;
+  ground: THREE.Object3D | null;
+  contact: THREE.Object3D | null;
+};
 
 /**
  * One frame of the journey, rebuilt from progress alone. Kept outside the
  * component: it mutates three.js objects (scene graph, camera), which is the
  * point of a render loop, not React state.
  */
-function renderJourneyFrame(
-  progress: number,
-  cam: THREE.PerspectiveCamera,
-  size: { width: number; height: number },
-  w: { stacker: StackerRig; truck: TruckRig; boxes: { white: THREE.Object3D }; shadowTarget: THREE.Object3D; key: THREE.DirectionalLight | null },
-) {
-  const { stacker, truck, boxes, shadowTarget, key } = w;
+function renderJourneyFrame(progress: number, cam: THREE.PerspectiveCamera, size: { width: number; height: number }, w: FrameWorld) {
+  const { stacker, truck, boxes, destination, shadowTarget, key } = w;
   const s = computeJourneyState(progress);
-  applyStacker(stacker, s.stacker);
+
+  // Yard (chapters 01–02) — culled once the truck has left it behind
+  stacker.root.visible = boxes.navy.visible = boxes.orange.visible = s.stackerVisible;
+  if (s.stackerVisible) applyStacker(stacker, s.stacker);
   applyTruck(truck, s.truck);
   boxes.white.position.set(s.container.x, s.container.y, s.container.z);
   boxes.white.rotation.y = s.container.yaw;
+  applyContainerDoors(boxes.white, s.container);
 
-  // Camera: fit subject width + height, horizontal view, lens-shifted ground line
+  // Road + destination
+  destination.warehouse.visible = s.warehouseVisible;
+  destination.road.group.visible = s.roadMarkings > 0.001;
+  destination.road.material.opacity = s.roadMarkings;
+
+  // Camera: pure solve for this progress + screen shape, then a vertical lens shift
   const aspect = size.width / Math.max(1, size.height);
-  const f = aspect < 0.9 ? FRAMING.portrait : FRAMING.desktop;
-  const tanV = Math.tan(THREE.MathUtils.degToRad(f.fov / 2));
-  const tanH = tanV * aspect;
-  const dW = s.camera.w / f.fill / 2 / tanH;
-  const dH = s.camera.h / ((f.groundY - f.topReserve) * 2 * tanV);
-  const D = Math.max(dW, dH);
-  cam.fov = f.fov;
+  const c = solveCamera(s, aspect);
+  cam.fov = c.fov;
   cam.aspect = aspect;
-  cam.position.set(s.camera.x + Math.sin(s.camera.yaw) * D, f.eye, s.camera.z + Math.cos(s.camera.yaw) * D);
-  cam.lookAt(s.camera.x, f.eye, s.camera.z);
+  cam.position.set(c.position.x, c.position.y, c.position.z);
+  cam.lookAt(c.target.x, c.target.y, c.target.z);
   cam.updateProjectionMatrix();
-  const groundNdc = -f.eye / (D * tanV);
-  cam.projectionMatrix.elements[9] = groundNdc - (1 - 2 * f.groundY);
+  cam.projectionMatrix.elements[9] = c.shift;
   cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
 
-  // Keep the shadow camera centred on the action
+  // Key light + shadow frustum follow the action; ground catchers move with it
   if (key) {
-    shadowTarget.position.set(s.camera.x, 0, s.camera.z - 8);
+    shadowTarget.position.set(c.focus.x, 0, c.focus.z);
     key.target = shadowTarget;
-    key.position.set(s.camera.x - 14, 26, s.camera.z + 12);
+    key.position.set(c.focus.x + c.light.x, c.light.y, c.focus.z + c.light.z);
     shadowTarget.updateMatrixWorld();
+    const sc = key.shadow.camera;
+    if (Math.abs(sc.right - c.shadowSize) > 0.01) {
+      sc.left = sc.bottom = -c.shadowSize;
+      sc.right = sc.top = c.shadowSize;
+      sc.updateProjectionMatrix();
+    }
   }
+  w.ground?.position.set(c.focus.x, 0, c.focus.z);
+  w.contact?.position.set(c.focus.x, 0.005, c.focus.z);
 }

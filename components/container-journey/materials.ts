@@ -156,6 +156,116 @@ export function markings(code: string, dark: boolean) {
   });
 }
 
+/* Procedural surface maps (all in metres: 1 texture tile = `tile` m via meterBox UVs). */
+
+const repeatTex = (t: THREE.Texture) => {
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+};
+
+/** Hardwood container floor boards (tile 1.2 m). */
+function plankTexture() {
+  return repeatTex(
+    canvasTexture(256, 256, (g) => {
+      g.fillStyle = "#8a7a6a";
+      g.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 8; i++) {
+        const shade = 110 + ((i * 37) % 40);
+        g.fillStyle = `rgb(${shade},${shade - 12},${shade - 24})`;
+        g.fillRect(0, i * 32 + 1, 256, 30);
+        g.fillStyle = "rgba(0,0,0,0.55)";
+        g.fillRect(0, i * 32, 256, 1.5);
+        g.fillRect(((i * 97) % 256) | 0, i * 32, 1.5, 32);
+      }
+    }),
+  );
+}
+
+/** Trapezoidal sheet cladding seen at distance: vertical ribs every 0.3 m (tile 2.4 m). */
+function claddingTexture() {
+  return repeatTex(
+    canvasTexture(512, 64, (g) => {
+      g.fillStyle = "#ffffff";
+      g.fillRect(0, 0, 512, 64);
+      for (let i = 0; i < 8; i++) {
+        const x = i * 64;
+        const grad = g.createLinearGradient(x, 0, x + 64, 0);
+        grad.addColorStop(0, "#d9d9d9");
+        grad.addColorStop(0.12, "#f7f7f7");
+        grad.addColorStop(0.5, "#ffffff");
+        grad.addColorStop(0.86, "#efefef");
+        grad.addColorStop(1, "#d4d4d4");
+        g.fillStyle = grad;
+        g.fillRect(x, 0, 64, 64);
+      }
+    }),
+  );
+}
+
+/** Insulated sectional door: horizontal panels with a vision-panel row (one door = one tile). */
+function sectionalTexture() {
+  return canvasTexture(512, 512, (g) => {
+    g.fillStyle = "#f2f2f2";
+    g.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 6; i++) {
+      const y = i * (512 / 6);
+      const grad = g.createLinearGradient(0, y, 0, y + 512 / 6);
+      grad.addColorStop(0, "#c9c9c9");
+      grad.addColorStop(0.06, "#fafafa");
+      grad.addColorStop(0.92, "#e9e9e9");
+      grad.addColorStop(1, "#bdbdbd");
+      g.fillStyle = grad;
+      g.fillRect(0, y, 512, 512 / 6);
+      // pressed ribs
+      g.fillStyle = "rgba(0,0,0,0.07)";
+      for (let k = 1; k < 4; k++) g.fillRect(0, y + (k * 512) / 24, 512, 2);
+    }
+    // vision panels in the second section from the top
+    g.fillStyle = "#3a4046";
+    for (let k = 0; k < 4; k++) g.fillRect(40 + k * 116, 512 / 6 + 22, 84, 40);
+  });
+}
+
+/** Cast concrete with saw-cut joints every 6 m (tile 2.4 m → joint every 2.5 tiles ≈ one line per tile). */
+function concreteTexture() {
+  return repeatTex(
+    canvasTexture(256, 256, (g) => {
+      g.fillStyle = "#ffffff";
+      g.fillRect(0, 0, 256, 256);
+      const img = g.getImageData(0, 0, 256, 256);
+      let seed = 7;
+      const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      for (let i = 0; i < img.data.length; i += 4) {
+        const v = 236 + rnd() * 16;
+        img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+      }
+      g.putImageData(img, 0, 0);
+      g.fillStyle = "rgba(0,0,0,0.12)";
+      g.fillRect(0, 0, 256, 2);
+      g.fillRect(0, 0, 2, 256);
+    }),
+  );
+}
+
+/** Orange / white diagonal safety marking for dock edges and bollards. */
+function safetyStripes() {
+  const t = canvasTexture(256, 64, (g) => {
+    g.fillStyle = "#ff5800";
+    g.fillRect(0, 0, 256, 64);
+    g.fillStyle = "#f4f4f2";
+    for (let x = -64; x < 320; x += 64) {
+      g.beginPath();
+      g.moveTo(x, 64);
+      g.lineTo(x + 32, 64);
+      g.lineTo(x + 64, 0);
+      g.lineTo(x + 32, 0);
+      g.closePath();
+      g.fill();
+    }
+  });
+  return repeatTex(t);
+}
+
 function build() {
   // Resolves once the scanned maps are decoded (frameloop="demand" needs a fresh frame then)
   let pending = 3;
@@ -167,6 +277,11 @@ function build() {
   const rough = scanTexture("roughness.jpg", done);
   const stripeTex = stripes();
   const logoTex = logo();
+  const planks = plankTexture();
+  const cladTex = claddingTexture();
+  const sectionalTex = sectionalTexture();
+  const concreteTex = concreteTexture();
+  const safetyTex = safetyStripes();
 
   const paint = (color: string) =>
     new THREE.MeshStandardMaterial({
@@ -221,10 +336,26 @@ function build() {
     tailLight: new THREE.MeshStandardMaterial({ color: "#8a0c0c", emissive: "#5a0505", emissiveIntensity: 0.4, roughness: 0.2 }),
     amber: new THREE.MeshStandardMaterial({ color: "#ff9d1c", emissive: "#a35500", emissiveIntensity: 0.3, roughness: 0.2 }),
     logo: new THREE.MeshStandardMaterial({ map: logoTex, transparent: true, roughness: 0.55, metalness: 0.1, polygonOffset: true, polygonOffsetFactor: -2 }),
+    /* Container interior: dark charcoal paint, low reflections (it is a closed box) */
+    interior: new THREE.MeshStandardMaterial({ color: "#1f2021", roughness: 0.78, metalness: 0.25, side: THREE.BackSide, envMapIntensity: 0.22 }),
+    interiorCeiling: new THREE.MeshStandardMaterial({ color: "#1f2021", roughness: 0.8, metalness: 0.2, envMapIntensity: 0.18 }),
+    floorBoards: new THREE.MeshStandardMaterial({ color: "#1d1915", map: planks, roughness: 0.86, metalness: 0, envMapIntensity: 0.2 }),
+    /* Warehouse + yard */
+    cladding: new THREE.MeshStandardMaterial({ color: "#f3f3f1", map: cladTex, roughness: 0.55, metalness: 0.15 }),
+    claddingPlain: new THREE.MeshStandardMaterial({ color: "#f1f1ef", roughness: 0.6, metalness: 0.1 }),
+    sectional: new THREE.MeshStandardMaterial({ color: "#e4e5e5", map: sectionalTex, roughness: 0.45, metalness: 0.35 }),
+    concrete: new THREE.MeshStandardMaterial({ color: "#dededb", map: concreteTex, roughness: 0.92, metalness: 0 }),
+    apron: new THREE.MeshStandardMaterial({ color: "#ecebe8", map: concreteTex, roughness: 0.95, metalness: 0 }),
+    dockRubber: new THREE.MeshStandardMaterial({ color: "#161616", roughness: 0.9, metalness: 0 }),
+    safetyOrange: new THREE.MeshStandardMaterial({ color: "#ff5800", roughness: 0.5, metalness: 0.1 }),
+    safetyStripe: new THREE.MeshStandardMaterial({ map: safetyTex, roughness: 0.5, metalness: 0.1 }),
+    shelter: new THREE.MeshStandardMaterial({ color: "#2a2b2d", roughness: 0.85, metalness: 0 }),
+    marking: new THREE.MeshStandardMaterial({ color: "#c9c9c6", roughness: 1, metalness: 0, transparent: true, polygonOffset: true, polygonOffsetFactor: -1 }),
+    markingOrange: new THREE.MeshStandardMaterial({ color: "#ff6a1a", roughness: 0.9, metalness: 0, polygonOffset: true, polygonOffsetFactor: -1 }),
   };
 
   return {
-    textures: { weathering, normal, rough, stripeTex, logoTex } as Record<string, THREE.Texture>,
+    textures: { weathering, normal, rough, stripeTex, logoTex, planks, cladTex, sectionalTex, concreteTex, safetyTex } as Record<string, THREE.Texture>,
     materials,
     ready,
   };

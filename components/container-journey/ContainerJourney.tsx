@@ -1,12 +1,12 @@
 "use client";
 
 /**
- * Container Journey — one pinned, scroll-scrubbed 3D scene between
- * "Built for scale." and the road-transport section.
+ * Container Journey — one pinned, scroll-scrubbed 3D story in five chapters,
+ * from "Ready to lift." to the open container doors that lead into the footer.
  *
  * Layers (back → front):
- *   white stage · "ON THE ROAD" backdrop · dark hand-off ground ·
- *   transparent WebGL canvas · chapter indicator + headings + hand-off CTA
+ *   white stage · "ON THE ROAD" backdrop · transparent WebGL canvas ·
+ *   chapter indicator + headings + speed readout · dark footer-tone cover
  *
  * The canvas is lazy: it mounts only when the section is near the viewport,
  * so the homepage hero never waits for it. Reduced motion / no WebGL get a
@@ -98,7 +98,7 @@ export default function ContainerJourney() {
     ) : null;
 
   if (mode === "static") {
-    const stillRef = { current: 0.86 };
+    const stillRef = { current: 0.5 }; // loaded truck on the road, broadside, Portline mark visible
     return (
       <section ref={sectionRef} id="journey" aria-labelledby="journey-title" className="relative z-10 bg-white">
         <h2 id="journey-title" className="sr-only">
@@ -127,13 +127,13 @@ export default function ContainerJourney() {
             {c} {JOURNEY_COPY.description[i]}
           </li>
         ))}
-        <li>{JOURNEY_COPY.handoff}</li>
       </ol>
 
       <JourneyBackdrop />
-      <div data-j-band="" aria-hidden="true" className="absolute inset-0 z-[5] bg-[#111111] [transform:translateY(100%)]" />
       <div data-j-canvas="" className="absolute inset-0 z-10">{scene}</div>
-      <JourneyOverlay ctaHref="#transport" />
+      <JourneyOverlay />
+      {/* Inside the container the frame is already near-black; this settles it on the footer tone (#111) */}
+      <div data-j-band="" aria-hidden="true" className="invisible absolute inset-0 z-[25] bg-[#111111] opacity-0" />
 
       {process.env.NODE_ENV !== "production" && standIns.length > 0 ? (
         <p className="absolute bottom-3 right-3 z-30 rounded bg-ink/80 px-2.5 py-1 font-mono text-[11px] text-white">

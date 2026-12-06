@@ -1,7 +1,8 @@
 /**
  * Portline — homepage.
- * The story of one orange box: open ocean → quay crane → terminal → road → you.
- * <main> sits above the footer (z-10) so the footer is revealed like a curtain.
+ * The story of one container: open ocean → quay crane → terminal → the
+ * five-chapter Container Journey (lift, load, road, dock, doors) → footer.
+ * The journey ends inside the open container, which hands over to the footer.
  */
 import Header from "@/components/portline/layout/Header";
 import Footer from "@/components/portline/layout/Footer";
@@ -9,7 +10,6 @@ import HeroSection from "@/components/portline/sections/HeroSection";
 import AboutSection from "@/components/portline/sections/AboutSection";
 import ServicesSection from "@/components/portline/sections/ServicesSection";
 import InfrastructureSection from "@/components/portline/sections/InfrastructureSection";
-import TransportSection from "@/components/portline/sections/TransportSection";
 import ContainerJourney from "@/components/container-journey/ContainerJourney";
 
 export default function Home() {
@@ -27,8 +27,9 @@ export default function Home() {
         <AboutSection />
         <ServicesSection />
         <InfrastructureSection />
+        {/* Road transport now lives inside the journey (chapter 03); keeps the services link working */}
+        <span id="transport" aria-hidden="true" className="block h-0" />
         <ContainerJourney />
-        <TransportSection />
       </main>
       <Footer />
     </>

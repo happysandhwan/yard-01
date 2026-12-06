@@ -8,9 +8,9 @@ import { ArrowUpRight } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { gsap } from "@/lib/animations";
 
-type Props = { href: string; label: string; className?: string };
+type Props = { href: string; label: string; className?: string; /** Tailwind size utility for the circle. */ size?: string };
 
-export default function MagneticButton({ href, label, className = "" }: Props) {
+export default function MagneticButton({ href, label, className = "", size = "size-[clamp(72px,7.4vw,118px)]" }: Props) {
   const ref = useRef<HTMLAnchorElement>(null);
 
   useEffect(() => {
@@ -53,7 +53,7 @@ export default function MagneticButton({ href, label, className = "" }: Props) {
       ref={ref}
       href={href}
       aria-label={label}
-      className={`group relative inline-grid size-[clamp(72px,7.4vw,118px)] shrink-0 place-items-center overflow-hidden rounded-full bg-orange text-white transition-[scale,background-color] duration-500 ease-out-expo hover:scale-110 hover:bg-rust focus-visible:scale-110 focus-visible:outline-offset-[6px] focus-visible:outline-white ${className}`}
+      className={`group relative inline-grid ${size} shrink-0 place-items-center overflow-hidden rounded-full bg-orange text-white transition-[scale,background-color] duration-500 ease-out-expo hover:scale-110 hover:bg-rust focus-visible:scale-110 focus-visible:outline-offset-[6px] focus-visible:outline-white ${className}`}
     >
       <span className="relative block size-[42%] overflow-hidden">
         <ArrowUpRight

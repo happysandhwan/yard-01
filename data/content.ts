@@ -82,7 +82,7 @@ export const FOOTER = {
   lines: ["Let’s move", "forward."],
   ctaLabel: "Start a conversation with Portline",
   email: "hello@portline.example",
-  links: [...NAV, CONTACT],
+  links: [...NAV, { label: "Contact", href: "#contact" }],
   legal: "© 2026 Portline",
 };
 

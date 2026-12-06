@@ -123,14 +123,49 @@ export const CAMERA_KEYS = [
   { p: 0.37, x: -3.4, z: 6.1, w: 15.4, h: 9.2, yaw: 0 },
   { p: 0.45, x: -6.4, z: 6.1, w: 21, h: 9.6, yaw: 0 },
   { p: 0.6, x: -15.9, z: -13.9, w: 19.2, h: 9.8, yaw: 0 },
-  { p: 1, x: -15.9, z: -13.9, w: 19.2, h: 9.8, yaw: 0 },
+  { p: 0.86, x: -15.6, z: -13.9, w: 18.2, h: 9.6, yaw: 0 }, // slow push-in while loading
+  { p: 1, x: -15.6, z: -13.9, w: 18.2, h: 9.6, yaw: 0 },
 ] as const;
 
 /** Extra orbit swing (degrees) applied across the camera transition. */
-export const ORBIT_SWING_DEG = 16;
+export const ORBIT_SWING_DEG = 26;
+
+/**
+ * Five chapters on one master timeline (normalised scroll progress p).
+ * Chapters 01–02 replay the original yard choreography on its own clock
+ * ("q", see journeyAnimation → yardClock); 03–05 extend it.
+ */
+export const CHAPTERS = [
+  { id: "lift", start: 0, end: 0.22 },
+  { id: "load", start: 0.22, end: 0.45 },
+  { id: "road", start: 0.45, end: 0.68 },
+  { id: "deliver", start: 0.68, end: 0.85 },
+  { id: "doors", start: 0.85, end: 1 },
+] as const;
+
+/** Truck route after loading (metres, trailer-axle path) + its timing on p. */
+export const ROUTE = {
+  roadLength: 132, // straight run along the road (chapter 03 + approach)
+  pullForward: { length: 15, turnDeg: -40 }, // swing right, ending straight
+  reverseArc: { length: 22, turnDeg: -50 }, // back toward the dock, trailer leads
+  reverseStraight: 6,
+  forward: [0.45, 0.765] as const, // p: drive off → stop past the dock
+  reverse: [0.775, 0.845] as const, // p: reverse onto the dock line
+  accel: 0.055, // p spent accelerating
+  decel: 0.085, // p spent braking into the stop (constant deceleration)
+  cruiseKmh: 80, // what the speed readout shows at cruise
+  dockGap: 6, // trailer rear → dock edge when parked (room for the door swing)
+} as const;
+
+/** Container door + camera beats in chapter 05. */
+export const DOORS = {
+  handles: [0.872, 0.9] as const,
+  leaves: [0.9, 0.955] as const,
+  openDeg: 106,
+} as const;
 
 /** Pin length in viewport heights. */
-export const PIN_SCREENS = { desktop: 4.5, mobile: 3.4 } as const;
+export const PIN_SCREENS = { desktop: 11, mobile: 9 } as const;
 
 /**
  * GLB model slots. Drop licensed models at these paths and they replace the

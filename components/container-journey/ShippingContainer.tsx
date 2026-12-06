@@ -15,6 +15,25 @@ import { getJourneyMaterials, markings } from "./materials";
 
 export type ContainerKind = "navy" | "orange" | "white";
 
+/** Door leaves (hinge pivots) + locking bars (turn with their handles). side: +1 = local +Z leaf. */
+export type ContainerDoorRig = {
+  leaves: { pivot: THREE.Object3D; side: number }[];
+  bars: { group: THREE.Object3D; side: number }[];
+};
+
+const HANDLE_SWING = (82 * Math.PI) / 180;
+
+/**
+ * Handles swing out (turning the bars so the cams clear the keepers), then
+ * each leaf rotates outward about its hinge line.
+ */
+export function applyContainerDoors(group: THREE.Object3D, s: { handles: number; doorLeft: number; doorRight: number }) {
+  const rig = group.userData.doors as ContainerDoorRig | undefined;
+  if (!rig) return;
+  for (const b of rig.bars) b.group.rotation.y = b.side * HANDLE_SWING * s.handles;
+  for (const l of rig.leaves) l.pivot.rotation.y = -l.side * (l.side < 0 ? s.doorRight : s.doorLeft);
+}
+
 const CODES: Record<ContainerKind, string> = {
   white: "PLTU 401258 7",
   navy: "PLTU 288410 2",
@@ -91,25 +110,75 @@ export function buildContainer(kind: ContainerKind): THREE.Group {
     }
   }
 
-  // Doors (+X end): two leaves, shallow corrugation
+  // Interior: the same corrugated walls seen from inside, in dark charcoal
+  // (back faces of the exterior geometry → real interior corrugation).
+  add(side, M.interior, 0, wallY, W / 2 - depth);
+  add(side, M.interior, 0, wallY, -(W / 2 - depth), Math.PI);
+  add(front, M.interior, -(L / 2 - depth), wallY, 0, -Math.PI / 2);
+  const ceiling = add(geo("ceiling", () => new THREE.PlaneGeometry(L - 0.12, W - 0.12)), M.interiorCeiling, 0, H / 2 - 0.055, 0);
+  ceiling.rotation.x = Math.PI / 2;
+  // dark trims over the inside faces of the painted rails + a dark plate at the far end
+  const trim = geo("trim", () => meterBox(L - 0.36, 1, 0.012));
+  for (const s of [-1, 1]) {
+    // covers the top rail's inner face and the slot between it and the wall sheet
+    const top = add(trim, M.interiorCeiling, 0, H / 2 - 0.14, s * (W / 2 - 0.108));
+    top.scale.y = 0.26;
+    const bottom = add(trim, M.interiorCeiling, 0, -H / 2 + 0.13, s * (W / 2 - 0.142));
+    bottom.scale.y = 0.24;
+    top.castShadow = bottom.castShadow = false;
+  }
+  const endPlate = add(geo("endPlate", () => new THREE.PlaneGeometry(W - 0.03, H - 0.03)), M.interiorCeiling, -(L / 2 - 0.18), 0, 0, Math.PI / 2);
+  endPlate.castShadow = false;
+  const deckBoards = add(geo("deck", () => meterBox(L - 0.14, 0.02, W - 0.14, 1.2)), M.floorBoards, 0, -H / 2 + 0.1, 0);
+  deckBoards.castShadow = false;
+
+  // Doors (+X end): two leaves on hinge pivots at the outer edges, shallow
+  // corrugation outside, flat painted skin inside. Each leaf carries its
+  // two locking bars; each bar turns with its handle (cams leave the keepers).
   const leafW = (W - 0.34) / 2;
   const leaf = geo("leaf", () => corrugatedPanel(leafW, H - 0.42, 0.25, 0.022));
-  for (const sz of [-1, 1]) add(leaf, paint, L / 2 - 0.012, 0.02, sz * (leafW / 2 + 0.01), Math.PI / 2);
-
-  // Locking bars, keepers, handles, hinges
+  const skin = geo("skin", () => meterBox(0.03, H - 0.44, leafW - 0.02));
   const bar = geo("bar", () => new THREE.CylinderGeometry(0.017, 0.017, H - 0.28, 10));
   const keeper = geo("keeper", () => new THREE.BoxGeometry(0.05, 0.09, 0.07));
   const handle = geo("handle", () => new THREE.BoxGeometry(0.03, 0.035, 0.42));
   const hinge = geo("hinge", () => new THREE.BoxGeometry(0.05, 0.12, 0.06));
+  const hingeX = L / 2 + 0.02;
   const barsX = L / 2 + 0.03;
+  const doors: ContainerDoorRig = { leaves: [], bars: [] };
+
+  const part = (parent: THREE.Object3D, g: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, ry = 0) => {
+    const mesh = new THREE.Mesh(g, m);
+    mesh.position.set(x, y, z);
+    mesh.rotation.y = ry;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    parent.add(mesh);
+    return mesh;
+  };
+
   for (const sz of [-1, 1]) {
+    const pivotZ = sz * (leafW + 0.012);
+    const pivot = new THREE.Group();
+    pivot.name = sz < 0 ? "Door_Right" : "Door_Left"; // as seen from behind the box
+    pivot.position.set(hingeX, 0, pivotZ);
+    group.add(pivot);
+    doors.leaves.push({ pivot, side: sz });
+    const lx = (x: number) => x - hingeX;
+    const lz = (z: number) => z - pivotZ;
     const c = sz * (leafW / 2 + 0.01);
+    part(pivot, leaf, paint, lx(L / 2 - 0.012), 0.02, lz(c), Math.PI / 2);
+    part(pivot, skin, paint, lx(L / 2 - 0.05), 0.02, lz(c));
     for (const o of [-0.22, 0.22]) {
       const z = c + o;
-      add(bar, M.bars, barsX, 0, z);
-      for (const y of [H / 2 - 0.2, -H / 2 + 0.2, 0.55, -0.55]) add(keeper, M.steelDark, barsX - 0.005, y, z);
-      add(handle, M.bars, barsX + 0.02, -0.25, z + sz * 0.2);
+      const barGroup = new THREE.Group();
+      barGroup.position.set(lx(barsX), 0, lz(z));
+      pivot.add(barGroup);
+      part(barGroup, bar, M.bars, 0, 0, 0);
+      part(barGroup, handle, M.bars, 0.02, -0.25, sz * 0.2);
+      doors.bars.push({ group: barGroup, side: sz });
+      for (const y of [H / 2 - 0.2, -H / 2 + 0.2, 0.55, -0.55]) part(pivot, keeper, M.steelDark, lx(barsX - 0.005), y, lz(z));
     }
+    // hinge knuckles stay on the corner post
     for (const y of [-0.95, -0.3, 0.35, 0.95]) add(hinge, M.steelDark, L / 2 + 0.01, y, sz * (W / 2 - 0.19));
   }
 
@@ -124,9 +193,11 @@ export function buildContainer(kind: ContainerKind): THREE.Group {
       polygonOffsetFactor: -2,
     }),
   );
-  mark.position.set(L / 2 + 0.014, 0.55, -(leafW / 2 + 0.01));
+  const right = doors.leaves.find((l) => l.side < 0)!.pivot;
+  mark.position.set(L / 2 + 0.014 - right.position.x, 0.55, -(leafW / 2 + 0.01) - right.position.z);
   mark.rotation.y = Math.PI / 2;
-  group.add(mark);
+  right.add(mark);
+  group.userData.doors = doors;
 
   // Portline mark painted onto both long walls (follows the corrugation)
   if (kind === "white") {
