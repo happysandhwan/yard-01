@@ -115,12 +115,12 @@ export default function Header() {
             <Logo className="text-[23px] md:text-[25px]" />
           </a>
 
-          <nav aria-label="Primary" className="hidden md:col-span-5 md:col-start-6 md:block lg:col-span-4 lg:col-start-7">
+          <nav aria-label="Primary" className="hidden lg:col-span-6 lg:col-start-5 lg:block xl:col-span-4 xl:col-start-7">
             <ul className="flex items-center gap-[clamp(26px,2.6vw,44px)]">
               {NAV.map((item, i) => (
                 <li key={item.href}>
                   <a href={item.href} data-nav-link="" aria-current="false" className="nav-link type-nav">
-                    <span className="mr-1.5 font-mono text-[10px] font-medium tracking-normal opacity-55">0{i + 1}</span>
+                    <span className="mr-1.5 hidden font-mono text-[10px] font-medium tracking-normal opacity-55 xl:inline">0{i + 1}</span>
                     {item.label}
                   </a>
                 </li>
@@ -128,7 +128,7 @@ export default function Header() {
             </ul>
           </nav>
 
-          <div className="col-span-2 flex items-center justify-self-end md:col-span-2 md:col-start-11 lg:col-span-2 lg:col-start-11">
+          <div className="col-span-2 flex items-center gap-6 justify-self-end md:col-span-4 md:col-start-9 lg:col-span-2 lg:col-start-11">
             <Button href={CONTACT.href} tone="ghost" className="max-md:hidden">
               {CONTACT.label}
             </Button>
@@ -139,7 +139,7 @@ export default function Header() {
               aria-expanded={menuOpen}
               aria-controls="mobile-menu"
               onClick={() => (menuOpen ? closeMenu() : setMenu(true))}
-              className="flex h-11 items-center gap-3 type-nav md:hidden"
+              className="flex h-11 items-center gap-3 type-nav lg:hidden"
             >
               <span>{menuOpen ? "Close" : "Menu"}</span>
               <span aria-hidden="true" className="relative block h-[11px] w-6">

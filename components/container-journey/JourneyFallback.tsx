@@ -13,7 +13,7 @@ export default function JourneyFallback({ still }: { still?: ReactNode }) {
         {JOURNEY_COPY.chapters.map((c, i) => (
           <li key={c}>
             <p className="type-label text-orange">0{i + 1} / 05</p>
-            <h3 className="mt-3 text-[clamp(36px,4.6vw,72px)] leading-[0.95] font-extrabold tracking-[-0.06em] text-ink">{c}</h3>
+            <h3 className="mt-3 text-[clamp(36px,4.6vw,72px)] leading-[0.92] font-semibold tracking-[-0.05em] text-ink">{c}</h3>
             <p className="type-body mt-4 max-w-[460px] text-muted">{JOURNEY_COPY.description[i]}</p>
           </li>
         ))}

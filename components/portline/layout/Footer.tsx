@@ -86,7 +86,7 @@ export default function Footer() {
         </h2>
 
         <div className="grid-site mt-[clamp(72px,12vh,150px)] gap-y-12">
-          <div className="col-span-4 md:col-span-6">
+          <div className="col-span-4 md:col-span-12 lg:col-span-6">
             <p className="type-mono text-white/50" data-fade="">
               Write to us
             </p>
@@ -99,7 +99,7 @@ export default function Footer() {
             </a>
           </div>
 
-          <nav aria-label="Footer" className="col-span-2 md:col-span-3 md:col-start-8">
+          <nav aria-label="Footer" className="col-span-2 md:col-span-6 lg:col-span-3 lg:col-start-8">
             <p className="type-mono text-white/50" data-fade="">
               Index
             </p>
@@ -114,7 +114,7 @@ export default function Footer() {
             </ul>
           </nav>
 
-          <div className="col-span-2 flex flex-col items-end justify-between gap-6 md:col-span-2 md:col-start-11">
+          <div className="col-span-2 flex flex-col items-end justify-between gap-6 md:col-span-6 lg:col-span-2 lg:col-start-11">
             <button
               type="button"
               onClick={() => scrollToHash("#top")}

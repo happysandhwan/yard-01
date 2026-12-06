@@ -115,7 +115,7 @@ export default function ServicesSection() {
                 <span data-svc-rule="" aria-hidden="true" className="absolute inset-x-0 top-0 block h-px origin-left bg-ink/20" />
                 <a
                   href={item.href}
-                  className="group grid grid-cols-[36px_1fr_auto] md:grid-cols-[48px_1fr_auto] items-baseline py-[clamp(16px,2.2vh,26px)] text-ink transition-colors duration-400 hover:text-orange focus-visible:text-orange"
+                  className="group grid grid-cols-[36px_1fr_auto] gap-x-3 md:grid-cols-[48px_1fr_auto] items-baseline py-[clamp(16px,2.2vh,26px)] text-ink transition-colors duration-400 hover:text-orange focus-visible:text-orange"
                 >
                   <span className="font-mono text-[11px] tracking-[0.04em] text-muted">0{i + 1}</span>
                   <span className="text-[clamp(24px,6.6vw,30px)] md:text-[clamp(28px,2.7vw,48px)] leading-none font-medium tracking-[-0.04em] transition-transform duration-500 ease-out-expo group-hover:translate-x-2 group-focus-visible:translate-x-2">

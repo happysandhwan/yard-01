@@ -118,8 +118,8 @@ export default function HeroSection() {
         />
       </div>
 
-      {/* Phones: kicker under the navigation */}
-      <div className="pointer-events-none absolute inset-x-0 top-[calc(var(--header-h)+12px)] z-10 md:hidden">
+      {/* Phones + tablets: kicker under the navigation */}
+      <div className="pointer-events-none absolute inset-x-0 top-[calc(var(--header-h)+12px)] z-10 lg:hidden">
         <p data-hero-meta="" className="gutter-x">
           <span data-fade="" className="type-mono flex items-center gap-2 text-white/80">
             <span className="slashes text-orange" aria-hidden="true" />
@@ -133,7 +133,7 @@ export default function HeroSection() {
         <div data-hero-copy="" className="relative mx-auto max-w-[var(--max-w)] gutter-x">
           <div
             data-hero-meta=""
-            className="absolute right-[var(--gutter)] top-[calc(var(--fs-display)*0.1)] hidden w-[min(24vw,380px)] md:block"
+            className="absolute right-[var(--gutter)] top-[calc(var(--fs-display)*0.1)] hidden w-[min(24vw,380px)] lg:block"
           >
             <p data-fade="" className="type-mono flex items-center gap-2 text-white/75">
               <span className="slashes text-orange" aria-hidden="true" />

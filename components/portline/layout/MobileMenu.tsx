@@ -72,7 +72,7 @@ export default function MobileMenu({ open, onClose }: Props) {
       aria-modal="true"
       aria-label="Site navigation"
       inert={!open}
-      className="invisible fixed inset-0 z-40 flex flex-col bg-night pt-[calc(var(--header-h)+5vh)] text-white md:hidden"
+      className="invisible fixed inset-0 z-40 flex flex-col bg-night pt-[calc(var(--header-h)+5vh)] text-white lg:hidden"
       style={{ clipPath: "inset(0 0 100% 0)" }}
     >
       <p className="gutter-x type-mono mb-6 text-white/45">
